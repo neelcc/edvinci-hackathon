@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EventAction {
+  EMAIL_VERIFICATION
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  RETRY_SCHEDULED
+  ACCEPTED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum EmailDeliveryStatus {
+  UNKNOWN
+  SENT
+  DELIVERED
+  DELAYED
+  BOUNCED
+  FAILED
+  COMPLAINED
+  SUPPRESSED
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  eventJobs     EventJob[]
+  driveConnection DriveConnection?
+    
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model EventJob {
+  id                       String              @id @default(uuid())
+  action                   EventAction
+  status                   JobStatus           @default(PENDING)
+
+  // Recipient
+  userId                   String
+  recipientEmail           String
+  user                     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Verification
+  verificationUrl          String
+  verificationUrlExpiresAt DateTime
+  subject                  String
+
+  // Provider
+  providerEmailId          String?             @unique
+  deliveryStatus           EmailDeliveryStatus @default(UNKNOWN)
+  deliveryStatusUpdatedAt DateTime?
+  // Retry mechanism
+  attempts                 Int                 @default(0)
+  nextAttemptAt            DateTime            @default(now())
+  lastError                String?
+
+  // Concurrency and idempotency
+  idempotencyKey           String              @unique
+  lockedUntil              DateTime?
+  claimToken               String?
+
+  // Relations
+  emailEvents              EmailEvent[]
+
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([status, lockedUntil])
+  @@index([userId, action, createdAt])
+}
+
+model EmailEvent {
+  id                String    @id @default(uuid())
+  emailJobId        String?
+  webhookEventId    String    @unique
+  providerEmailId   String
+  eventType         String
+
+  emailJob          EventJob? @relation(fields: [emailJobId], references: [id], onDelete: SetNull)
+
+  occurredAt        DateTime
+  createdAt         DateTime  @default(now())
+
+  @@index([providerEmailId])
+  @@index([emailJobId, occurredAt])
+}
+
+model DriveConnection {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  googleAccountId      String
+  googleEmail       String?
+  accessToken          String
+  refreshToken         String
+  accessTokenExpiresAt DateTime
+  scopes               String[]
+  status               ConnectionStatus @default(CONNECTED)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  REAUTH_REQUIRED
+  DISCONNECTED
+}

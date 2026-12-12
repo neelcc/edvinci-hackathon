@@ -1,0 +1,155 @@
+Email service responded with {
+  "data": {
+    "id": "01a24b69-7a9b-7429-bc89-fbbdc021c856"
+  },
+  "error": null,
+  "headers": {
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a65b6d30394ef6f1-BOM",
+    "connection": "keep-alive",
+    "content-length": "45",
+    "content-type": "application/json",
+    "date": "Sun, 06 Dec 2026 12:52:13 GMT",
+    "idempotent-replayed": "false",
+    "ratelimit-limit": "10",
+    "ratelimit-policy": "10;w=1",
+    "ratelimit-remaining": "9",
+    "ratelimit-reset": "1",
+    "server": "cloudflare",
+    "x-resend-daily-quota": "1",
+    "x-resend-monthly-quota": "5"
+  }
+}
+
+
+WEBHOOKS
+
+Received webhook headers: {
+  webhookId: 'msg_3NCLSMl9ZxeDmv7heBzHamYtipD',
+  timestamp: '1796746101',
+  signature: 'v1,7yuK7srqecmyT9whwdbS9QdcOBzw1bEmkwsnfZwP3T4='
+}
+Received webhook event: {
+  created_at: '2026-12-08T16:08:20.311Z',
+  data: {
+    created_at: '2026-12-08T16:08:18.977Z',
+    email_id: '01a25669-b89b-7e17-b61b-d6303dab2ea3',
+    from: 'Auth <auth@neeldev.cv>',
+    message_id: '<010601a25669b9d7-e337233f-c2d6-461a-aa9a-83ea8519c845-000000@ap-northeast-1.amazonses.com>',
+    subject: 'Verify your email address',
+    template_id: '722c4e6c-03f5-4d30-a376-348908c0d6eb',
+    to: [ 'gunja.chandan1107@gmail.com' ]
+  },
+  type: 'email.delivered'
+} 
+
+
+## Complete Webhook FLow 
+
+Received webhook with ID: msg_3NE23k4JZEKV5FFKCmMZkVqpXuZ, Timestamp: 1796797968, Signature: v1,scmIA+lQDTiasCiMrw6vXzrdA5fvLZqbqdNc0GzxLfk=
+Webhook verified successfully: {
+  created_at: '2026-12-09T06:28:27.940Z',
+  data: {
+    created_at: '2026-12-09T06:28:26.775Z',
+    email_id: '01a2597d-3194-79e3-b21a-14fc5114742a',
+    from: 'Auth <auth@neeldev.cv>',
+    message_id: '<010601a2597d32cf-5e5da688-8377-4688-b21d-163787a200b5-000000@ap-northeast-1.amazonses.com>',
+    subject: 'Verify your email address',
+    template_id: '722c4e6c-03f5-4d30-a376-348908c0d6eb',
+    to: [ 'neel.c.chaurasiya@gmail.com' ]
+  },
+  type: 'email.delivered'
+}
+Received webhook event: {
+  created_at: '2026-12-09T06:28:27.940Z',
+  data: {
+    created_at: '2026-12-09T06:28:26.775Z',
+    email_id: '01a2597d-3194-79e3-b21a-14fc5114742a',
+    from: 'Auth <auth@neeldev.cv>',
+    message_id: '<010601a2597d32cf-5e5da688-8377-4688-b21d-163787a200b5-000000@ap-northeast-1.amazonses.com>',
+    subject: 'Verify your email address',
+    template_id: '722c4e6c-03f5-4d30-a376-348908c0d6eb',
+    to: [ 'neel.c.chaurasiya@gmail.com' ]
+  },
+  type: 'email.delivered'
+}
+Processing webhook event with ID: msg_3NE23k4JZEKV5FFKCmMZkVqpXuZ
+Processing email event email.delivered for providerEmailId: 01a2597d-3194-79e3-b21a-14fc5114742a, occurredAt: 2026-12-09T06:28:26.775Z
+Webhook event processed successfully with ID: msg_3NE23k4JZEKV5FFKCmMZkVqpXuZ
+Received webhook with ID: msg_3NE23k4JZEKV5FFKCmMZkVqpXuZ, Timestamp: 1796797977, Signature: v1,mXPFVtKguVTap21UpKWPHKSffGtwkoniXEWRAwLUxeY=
+Webhook verified successfully: {
+  created_at: '2026-12-09T06:28:27.940Z',
+  data: {
+    created_at: '2026-12-09T06:28:26.775Z',
+    email_id: '01a2597d-3194-79e3-b21a-14fc5114742a',
+    from: 'Auth <auth@neeldev.cv>',
+    message_id: '<010601a2597d32cf-5e5da688-8377-4688-b21d-163787a200b5-000000@ap-northeast-1.amazonses.com>',
+    subject: 'Verify your email address',
+    template_id: '722c4e6c-03f5-4d30-a376-348908c0d6eb',
+    to: [ 'neel.c.chaurasiya@gmail.com' ]
+  },
+  type: 'email.delivered'
+}
+Received webhook event: {
+  created_at: '2026-12-09T06:28:27.940Z',
+  data: {
+    created_at: '2026-12-09T06:28:26.775Z',
+    email_id: '01a2597d-3194-79e3-b21a-14fc5114742a',
+    from: 'Auth <auth@neeldev.cv>',
+    message_id: '<010601a2597d32cf-5e5da688-8377-4688-b21d-163787a200b5-000000@ap-northeast-1.amazonses.com>',
+    subject: 'Verify your email address',
+    template_id: '722c4e6c-03f5-4d30-a376-348908c0d6eb',
+    to: [ 'neel.c.chaurasiya@gmail.com' ]
+  },
+  type: 'email.delivered'
+}
+Processing webhook event with ID: msg_3NE23k4JZEKV5FFKCmMZkVqpXuZ
+Processing email event email.delivered for providerEmailId: 01a2597d-3194-79e3-b21a-14fc5114742a, occurredAt: 2026-12-09T06:28:26.775Z
+Webhook event processed successfully with ID: msg_3NE23k4JZEKV5FFKCmMZkVqpXuZ 
+
+
+## Google Drive Auth 
+
+Authorization URL: https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&scope=openid%20email%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.readonly&prompt=consent&state=stateToken&response_type=code&client_id=745120228927-h52etohm7hep2m0d7ti69bc88pvoei7u.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fintegrations%2Fdrive%2Fcallback
+ticket: LoginTicket {
+  envelope: {
+    alg: 'RS256',
+    kid: '9e7b714e8bfb4ef03bac2570eb322bfb7d686ee9',
+    typ: 'JWT'
+  },
+  payload: {
+    iss: 'https://accounts.google.com',
+    azp: '745120228927-h52etohm7hep2m0d7ti69bc88pvoei7u.apps.googleusercontent.com',
+    aud: '745120228927-h52etohm7hep2m0d7ti69bc88pvoei7u.apps.googleusercontent.com',
+    sub: '101057403505177754161',
+    email: 'thebabadrive@gmail.com',
+    email_verified: true,
+    at_hash: 'Gb4wkffcNag2NOXc-YouAw',
+    iat: 1796907068,
+    exp: 1796910668
+  }
+}
+Google ID Token Payload: {
+  iss: 'https://accounts.google.com',
+  azp: '745120228927-h52etohm7hep2m0d7ti69bc88pvoei7u.apps.googleusercontent.com',
+  aud: '745120228927-h52etohm7hep2m0d7ti69bc88pvoei7u.apps.googleusercontent.com',
+  sub: '101057403505177754161',
+  email: 'thebabadrive@gmail.com',
+  email_verified: true,
+  at_hash: 'Gb4wkffcNag2NOXc-YouAw',
+  iat: 1796907068,
+  exp: 1796910668
+}
+{
+  expiresAt: 1796910667847,
+  scope: 'https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/drive.readonly'
+}
+Tokens: {
+  access_token: 'ya29.a0AUAcZib_kHa6hNKsrbvbWkVRQ--A9y9wDKJGRs-Reff5kBTe8oLP-X-IdCZzy4sAc3OGEFIEUIo39MAWd1HgjjqJ99J5DWtcKDX1MXmC2XQeHT3Qxv91bbL1wll4TZ6pmYwuuJFNI4IA7u_I4usqznJLbZDywt0o9p854i8jPD1OYvibbBFEDj4gYTDnNxdym5pV9gcaCgYKAfMSARESFQHGX2Mih4YumPVBOVI47kgfmj6UvQ0206',
+  refresh_token: '1//0gFNRNjFCdVtICgYIARAAGBASSQF-L9Ir2xXpEvH_VA5H2oWVx46ZLzgzoaxpioBwu5N7k_SgtbMReKQTddA8IOhTK4IrhB9EXLmX1pswew29o6ney3VFweUeg18',
+  scope: 'https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/drive.readonly',
+  token_type: 'Bearer',
+  id_token: 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjllN2I3MTRlOGJmYjRlZjAzYmFjMjU3MGViMzIyYmZiN2Q2ODZlZTkiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhenAiOiI3NDUxMjAyMjg5MjctaDUyZXRvaG03aGVwMm0wZDd0aTY5YmM4OHB2b2VpN3UuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJhdWQiOiI3NDUxMjAyMjg5MjctaDUyZXRvaG03aGVwMm0wZDd0aTY5YmM4OHB2b2VpN3UuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMDEwNTc0MDM1MDUxNzc3NTQxNjEiLCJlbWFpbCI6InRoZWJhYmFkcml2ZUBnbWFpbC5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiYXRfaGFzaCI6IkdiNHdrZmZjTmFnMk5PWGMtWW91QXciLCJpYXQiOjE3OTY5MDcwNjgsImV4cCI6MTc5NjkxMDY2OH0.Urprv2jeRiys-oN6LcdjmqnjaOGPE4UcEmLgoD4Lj59BCbAMfdM827MVKSWgrGMiz8Csd1hlBm_I3gKj-wM_XEbgrXRJt6HuldaX1wSOVR46KN4YvP2Q_XQBXuhJfUQbfhqddxfH-E1nMLb9dE8366yfs3I9cnXCvfmALQ9KAIetSVofjn6mDFung1I7mtoOFT4Rl3NpeC5xnEuqS14hBiwIVoN1b7LT0rK2ajCW92gz6MuOHLXDBQiMjKzYJQE9s-zS8PKMc-odOGDPpmhY2YVr-MqLdNVLWll15AkqPQlD_aPP8jbBcw2zpNONPLrZxiT7gByTzkqAXgEalAYc9g',
+  expiry_date: 1796910667847
+}
+}
