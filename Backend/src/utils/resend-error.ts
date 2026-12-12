@@ -51,9 +51,7 @@ const RETRYABLE_STATUS_CODES = new Set<number>([
     504, // Gateway timeout
 ]);
 
-export function isRetryableError(
-    error: ResendError | null | undefined
-): boolean {
+export function isRetryableError(error: ResendError | null | undefined): boolean {
     if (!error) return false;
 
     // 1. Known permanent or quota-related errors
@@ -64,12 +62,7 @@ export function isRetryableError(
     // 2. Known permanent HTTP client errors
     const status = error.statusCode;
 
-    if (
-        status != null &&
-        status >= 400 &&
-        status < 500 &&
-        ![408, 409, 429].includes(status)
-    ) {
+    if (status != null && status >= 400 && status < 500 && ![408, 409, 429].includes(status)) {
         return false;
     }
 

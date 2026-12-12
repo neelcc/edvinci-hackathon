@@ -1,25 +1,49 @@
 services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: rag-drive
-    restart: unless-stopped
+    postgres:
+        image: postgres:17-alpine
+        container_name: rag-drive
+        restart: unless-stopped
 
-    environment:  
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: rag_drive_db
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: rag_drive_db
 
-    ports:
-      - "127.0.0.1:5432:5432"
+        ports:
+            - "127.0.0.1:5432:5432"
 
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
 
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_drive_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d rag_drive_db"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    qdrant:
+        image: qdrant/qdrant:latest
+        container_name: qdrant
+        restart: unless-stopped
+
+        ports:
+            - "127.0.0.1:6333:6333"
+            - "127.0.0.1:6334:6334"
+
+        volumes:
+            - qdrant_data:/qdrant/storage
+
+    docling:
+        image: quay.io/docling-project/docling-serve:latest
+        container_name: docling
+        restart: unless-stopped
+
+        ports:
+            - "127.0.0.1:5001:5001"
+
+        environment:
+            DOCLING_SERVE_ENABLE_UI: "true"
 
 volumes:
-  postgres_data:
+    postgres_data:
+    qdrant_data:

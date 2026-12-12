@@ -1,12 +1,4 @@
-
-import {
-    describe,
-    it,
-    expect,
-    vi,
-    beforeEach,
-    afterEach,
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import type { EventJob } from "../generated/prisma/client.js";
 
@@ -81,9 +73,7 @@ import processJobs from "../workers/jobs.js";
 // 3. CREATE A TEST JOB FACTORY
 // ==========================================
 
-function createJob(
-    overrides: Partial<EventJob> = {}
-): EventJob {
+function createJob(overrides: Partial<EventJob> = {}): EventJob {
     return {
         id: "job-101",
         action: "EMAIL_VERIFICATION",
@@ -94,9 +84,7 @@ function createJob(
         subject: "Verify your email",
 
         verificationUrl: "https://example.com/verify?token=test",
-        verificationUrlExpiresAt: new Date(
-            Date.now() + 60 * 60 * 1000
-        ),
+        verificationUrlExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
 
         attempts: 0,
         claimToken: "claim-101",
@@ -119,14 +107,11 @@ function createJob(
 // ==========================================
 
 describe("Email Verification Worker", () => {
-
     beforeEach(() => {
         vi.resetAllMocks();
 
         vi.useFakeTimers();
-        vi.setSystemTime(
-            new Date("2026-12-08T08:00:00Z")
-        );
+        vi.setSystemTime(new Date("2026-12-08T08:00:00Z"));
 
         // Default: user exists and is not verified
         mocks.findUnique.mockResolvedValue({
@@ -136,16 +121,11 @@ describe("Email Verification Worker", () => {
         });
 
         // Simulate Prisma incrementing attempts
-        mocks.update.mockImplementation(
-            async ({ data }) =>
-                createJob({
-                    attempts: 1,
-                    ...(
-                        typeof data.status === "string"
-                            ? { status: data.status }
-                            : {}
-                    ),
-                })
+        mocks.update.mockImplementation(async ({ data }) =>
+            createJob({
+                attempts: 1,
+                ...(typeof data.status === "string" ? { status: data.status } : {}),
+            }),
         );
 
         mocks.updateMany.mockResolvedValue({
@@ -159,13 +139,11 @@ describe("Email Verification Worker", () => {
             },
             error: null,
         });
-        
-        mocks.incrementJobAttempts.mockImplementation(
-            async (job: EventJob) => ({
-                ...job,
-                attempts: job.attempts + 1,
-            })
-        );
+
+        mocks.incrementJobAttempts.mockImplementation(async (job: EventJob) => ({
+            ...job,
+            attempts: job.attempts + 1,
+        }));
     });
 
     afterEach(() => {
@@ -177,23 +155,17 @@ describe("Email Verification Worker", () => {
     // ========================================
 
     it("should mark the job EXPIRED when the verification URL expires", async () => {
-
         const job = createJob({
-            verificationUrlExpiresAt: new Date(
-                Date.now() - 1000
-            ),
+            verificationUrlExpiresAt: new Date(Date.now() - 1000),
         });
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.markJobExpired)
-            .toHaveBeenCalledWith(job);
+        expect(mocks.markJobExpired).toHaveBeenCalledWith(job);
 
-        expect(mocks.sendEmailVerification)
-            .not.toHaveBeenCalled();
+        expect(mocks.sendEmailVerification).not.toHaveBeenCalled();
 
-        expect(mocks.scheduleRetry)
-            .not.toHaveBeenCalled();
+        expect(mocks.scheduleRetry).not.toHaveBeenCalled();
     });
 
     // ========================================
@@ -202,8 +174,6 @@ describe("Email Verification Worker", () => {
 
     it("should schedule a retry when Resend returns a retryable error", async () => {
         const job = createJob();
-
-      
 
         mocks.update.mockResolvedValueOnce(job);
 
@@ -228,22 +198,18 @@ describe("Email Verification Worker", () => {
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.sendEmailVerification)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.sendEmailVerification).toHaveBeenCalledTimes(1);
 
-        expect(mocks.scheduleRetry)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.scheduleRetry).toHaveBeenCalledTimes(1);
 
-        expect(mocks.scheduleRetry)
-            .toHaveBeenCalledWith(
-                expect.objectContaining({
-                    id: job.id,
-                    attempts: 1,
-                })
-            );
+        expect(mocks.scheduleRetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                id: job.id,
+                attempts: 1,
+            }),
+        );
 
-        expect(mocks.markJobFailed)
-            .not.toHaveBeenCalled();
+        expect(mocks.markJobFailed).not.toHaveBeenCalled();
     });
 
     // ========================================
@@ -251,7 +217,6 @@ describe("Email Verification Worker", () => {
     // ========================================
 
     it("should cancel the job when the user changes their email", async () => {
-
         const job = createJob();
 
         mocks.findUnique.mockResolvedValue({
@@ -262,14 +227,11 @@ describe("Email Verification Worker", () => {
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.markJobCancelled)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.markJobCancelled).toHaveBeenCalledTimes(1);
 
-        expect(mocks.sendEmailVerification)
-            .not.toHaveBeenCalled();
+        expect(mocks.sendEmailVerification).not.toHaveBeenCalled();
 
-        expect(mocks.scheduleRetry)
-            .not.toHaveBeenCalled();
+        expect(mocks.scheduleRetry).not.toHaveBeenCalled();
     });
 
     // ========================================
@@ -277,7 +239,6 @@ describe("Email Verification Worker", () => {
     // ========================================
 
     it("should mark the job FAILED when the attempt budget is exhausted", async () => {
-
         console.log("--------------------------------Running test for maximum attempts exceeded");
         const job = createJob({
             attempts: 4,
@@ -285,14 +246,11 @@ describe("Email Verification Worker", () => {
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.markJobFailed)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.markJobFailed).toHaveBeenCalledTimes(1);
 
-        expect(mocks.sendEmailVerification)
-            .not.toHaveBeenCalled();
+        expect(mocks.sendEmailVerification).not.toHaveBeenCalled();
 
-        expect(mocks.scheduleRetry)
-            .not.toHaveBeenCalled();
+        expect(mocks.scheduleRetry).not.toHaveBeenCalled();
     });
 
     // ========================================
@@ -300,7 +258,6 @@ describe("Email Verification Worker", () => {
     // ========================================
 
     it("should cancel the job when the user is already verified", async () => {
-
         const job = createJob();
 
         mocks.findUnique.mockResolvedValue({
@@ -311,11 +268,9 @@ describe("Email Verification Worker", () => {
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.markJobCancelled)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.markJobCancelled).toHaveBeenCalledTimes(1);
 
-        expect(mocks.sendEmailVerification)
-            .not.toHaveBeenCalled();
+        expect(mocks.sendEmailVerification).not.toHaveBeenCalled();
     });
 
     // ========================================
@@ -323,18 +278,13 @@ describe("Email Verification Worker", () => {
     // ========================================
 
     it("should mark the job ACCEPTED and save the provider email ID", async () => {
-
         const job = createJob();
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.sendEmailVerification)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.sendEmailVerification).toHaveBeenCalledTimes(1);
 
-        const updates = [
-            ...mocks.update.mock.calls,
-            ...mocks.updateMany.mock.calls,
-        ];
+        const updates = [...mocks.update.mock.calls, ...mocks.updateMany.mock.calls];
 
         expect(updates).toEqual(
             expect.arrayContaining([
@@ -346,11 +296,10 @@ describe("Email Verification Worker", () => {
                         }),
                     }),
                 ],
-            ])
+            ]),
         );
 
-        expect(mocks.scheduleRetry)
-            .not.toHaveBeenCalled();
+        expect(mocks.scheduleRetry).not.toHaveBeenCalled();
     });
 
     // ========================================
@@ -358,7 +307,6 @@ describe("Email Verification Worker", () => {
     // ========================================
 
     it("should fail without retrying when the API key is invalid", async () => {
-
         const job = createJob();
 
         mocks.sendEmailVerification.mockResolvedValue({
@@ -372,10 +320,8 @@ describe("Email Verification Worker", () => {
 
         await processJobs.processEmailVerificationJob(job);
 
-        expect(mocks.markJobFailed)
-            .toHaveBeenCalledTimes(1);
+        expect(mocks.markJobFailed).toHaveBeenCalledTimes(1);
 
-        expect(mocks.scheduleRetry)
-            .not.toHaveBeenCalled();
+        expect(mocks.scheduleRetry).not.toHaveBeenCalled();
     });
 });

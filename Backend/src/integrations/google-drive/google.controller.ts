@@ -1,76 +1,86 @@
+import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
-import { createOAuthClient, DRIVE_SCOPES } from "../../config/google-drive.js";
 import createHttpError from "http-errors";
-import { GoogleDriveService } from "./google.services.js";
+import { createOAuthClient, DRIVE_SCOPES } from "../../config/google-drive.js";
+import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
+import { GoogleDriveService } from "./google.services.js";
+
 export class GoogleDriveController {
+    constructor(private googleDriveService: GoogleDriveService) {}
 
-    constructor(private googleDriveService: GoogleDriveService) {
-
-    }
-
-    connectToGoogleDrive(req: Request, res: Response) {
-
-        const oauthClient = createOAuthClient();
-
-        const authorizationUrl = oauthClient.generateAuthUrl({
-            access_type: "offline",
-            scope: DRIVE_SCOPES,
-            prompt: "consent",
-            state: "stateToken",
-        });
-
-        console.log("Authorization URL:", authorizationUrl);
-
-        res.redirect(authorizationUrl);
-
+    async connectToGoogleDrive(req: Request, res: Response) {
+        const identifier = "drive-oauth:" + req.session!.id;
+        const state = randomUUID();
+        await prisma.$transaction([
+            prisma.verification.deleteMany({
+                where: {
+                    identifier: { startsWith: "drive-oauth:" },
+                    expiresAt: { lte: new Date() },
+                },
+            }),
+            prisma.verification.create({
+                data: {
+                    id: state,
+                    identifier,
+                    value: state,
+                    expiresAt: new Date(Date.now() + 600_000),
+                },
+            }),
+        ]);
+        res.set("Cache-Control", "no-store").redirect(
+            createOAuthClient().generateAuthUrl({
+                access_type: "offline",
+                scope: DRIVE_SCOPES,
+                prompt: "consent",
+                state,
+            }),
+        );
     }
 
     async getGoogleDriveCallback(req: Request, res: Response) {
-        // I HAVE TO IMPLEMENT STATE VALIDATION.
-
-        const session = req.session;
-
-        const oauthClient = createOAuthClient();
-        const code = req.query.code as string;
-        const state = req.query.state as string;
-        const { tokens } = await oauthClient.getToken(code);
-
-        if (!tokens) {
-            const error = createHttpError(400, "Failed to retrieve tokens from Google Drive");
-            throw error;
-        }
-
-        if (!tokens.id_token) {
-            throw createHttpError(400, "Google ID token is missing");
-        }
-
-        const ticket = await oauthClient.verifyIdToken({
-            idToken: tokens.id_token,
-            audience: env.GOOGLE_DRIVE_CLIENT_ID
+        const { code, state } = req.query;
+        if (typeof state !== "string")
+            throw createHttpError(400, "Invalid Drive authorization state");
+        const consumed = await prisma.verification.deleteMany({
+            where: {
+                id: state,
+                identifier: "drive-oauth:" + req.session!.id,
+                expiresAt: { gt: new Date() },
+            },
         });
+        if (!consumed.count)
+            throw createHttpError(400, "Invalid or expired Drive authorization state");
+        if (typeof code !== "string" || !code) {
+            throw createHttpError(400, "Google Drive authorization was declined or cancelled");
+        }
 
-
-        const payload = ticket.getPayload();
-
-        if (!payload?.sub || !payload.email) {
+        const oauth = createOAuthClient();
+        const { tokens, identity } = await (async () => {
+            try {
+                const { tokens } = await oauth.getToken(code);
+                if (!tokens.id_token) throw new Error();
+                const ticket = await oauth.verifyIdToken({
+                    idToken: tokens.id_token,
+                    audience: env.GOOGLE_DRIVE_CLIENT_ID,
+                });
+                return { tokens, identity: ticket.getPayload() };
+            } catch {
+                throw createHttpError(
+                    400,
+                    "Google Drive authorization could not be verified. Reconnect Google Drive.",
+                );
+            }
+        })();
+        if (!identity?.sub || !identity.email)
             throw createHttpError(400, "Invalid Google identity");
-        }
-
-        const googleAccountId = payload.sub;
-        const googleEmail = payload.email;
-
-        const response = await this.googleDriveService.saveTokens(tokens, googleAccountId, googleEmail);
-
-        if (!response) {
-            throw createHttpError(500, "Failed to save tokens to the database");
-        }
-
-        res.json({
-            message: "Google Drive connected successfully",
-        });
-
-
+        await this.googleDriveService.saveTokens(
+            req.user!.id,
+            tokens,
+            identity.sub,
+            identity.email,
+        );
+        const destination = new URL("/documents", env.BETTER_AUTH_URL);
+        res.set("Cache-Control", "no-store").redirect(destination.toString());
     }
-
 }

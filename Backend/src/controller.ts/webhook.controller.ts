@@ -6,11 +6,9 @@ import { WebhookEventPayload } from "resend";
 import { emailEventService } from "../services/webhook.services.js";
 
 export class WebhookController {
-
-    constructor() { }
+    constructor() {}
 
     async handleResendWebhook(req: Request, res: Response) {
-
         const webhookId = req.get("svix-id");
         const timestamp = req.get("svix-timestamp");
         const signature = req.get("svix-signature");
@@ -21,13 +19,14 @@ export class WebhookController {
             });
         }
 
-        console.log(`Received webhook with ID: ${webhookId}, Timestamp: ${timestamp}, Signature: ${signature}`);
+        console.log(
+            `Received webhook with ID: ${webhookId}, Timestamp: ${timestamp}, Signature: ${signature}`,
+        );
 
         let event: WebhookEventPayload;
 
         try {
-
-             event = resend.webhooks.verify({
+            event = resend.webhooks.verify({
                 payload: req.body.toString("utf8"),
                 headers: {
                     id: webhookId,
@@ -39,7 +38,7 @@ export class WebhookController {
             console.log("Webhook verified successfully:", event);
         } catch {
             logger.warn("Invalid Resend webhook signature");
-            
+
             return res.status(400).json({
                 message: "Invalid webhook signature",
             });
@@ -50,7 +49,6 @@ export class WebhookController {
             console.log("Processing webhook event with ID:", webhookId);
             await emailEventService.processEmailEvent(webhookId, event);
             console.log("Webhook event processed successfully with ID:", webhookId);
-
 
             return res.status(200).json({
                 received: true,

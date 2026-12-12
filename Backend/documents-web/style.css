@@ -1,0 +1,94 @@
+:root {
+    font:
+        16px system-ui,
+        sans-serif;
+    color: #162832;
+    background: #f6f8f9;
+}
+body {
+    margin: 0;
+}
+main {
+    max-width: 980px;
+    margin: 3rem auto;
+    padding: 0 1rem;
+    overflow-x: auto;
+}
+h1 {
+    margin-bottom: 1.5rem;
+}
+.actions,
+form {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+button {
+    background: #075966;
+    color: white;
+    border: 0;
+    border-radius: 0.4rem;
+    padding: 0.55rem 0.8rem;
+    cursor: pointer;
+    font: inherit;
+}
+button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+a {
+    color: #075966;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+th,
+td {
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 1px solid #dbe3e7;
+}
+small {
+    display: block;
+    margin-top: 0.25rem;
+    color: #803124;
+}
+[role="alert"] {
+    color: #803124;
+}
+
+.learn {
+    margin-top: 2.5rem;
+    border-top: 1px solid #dbe3e7;
+}
+.learn select {
+    max-width: min(30ch, 60vw);
+}
+.learn-messages {
+    list-style: none;
+    padding: 0;
+}
+.learn-messages > li {
+    background: white;
+    border-bottom: 1px solid #dbe3e7;
+    padding: 0.8rem 1rem;
+}
+.learn-messages p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.learn-sources blockquote {
+    margin: 0.3rem 0 0.8rem;
+}
+.learn-question {
+    display: grid;
+    gap: 0.4rem;
+    width: min(100%, 42rem);
+}
+.learn-question textarea {
+    font: inherit;
+}

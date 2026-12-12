@@ -8,14 +8,12 @@ import { incrementJobAttempts, markJobCancelled, markJobExpired, markJobFailed }
 import { env } from "../config/env.js";
 
 export class ProcessJobs {
-
-    constructor() {
-    }
+    constructor() {}
     async processEmailVerificationJob(job: EventJob) {
-
-
         if (job.attempts >= env.EMAIL_MAX_ATTEMPTS) {
-            console.log(`Job ${job.id} has exceeded the maximum number of attempts (${env.EMAIL_MAX_ATTEMPTS}). Marking as failed.`);
+            console.log(
+                `Job ${job.id} has exceeded the maximum number of attempts (${env.EMAIL_MAX_ATTEMPTS}). Marking as failed.`,
+            );
             await markJobFailed(job);
             return;
         }
@@ -40,11 +38,7 @@ export class ProcessJobs {
             },
         });
 
-        if (
-            !user ||
-            user.emailVerified ||
-            user.email !== job.recipientEmail
-        ) {
+        if (!user || user.emailVerified || user.email !== job.recipientEmail) {
             await markJobCancelled(job);
             return;
         }
@@ -54,7 +48,7 @@ export class ProcessJobs {
             subject: job.subject,
             url: job.verificationUrl,
             userId: job.userId,
-        }
+        };
 
         logger.info(`Sending email verification for job ${job.id} to ${job.recipientEmail}`);
 
@@ -63,7 +57,6 @@ export class ProcessJobs {
         const emailResponse = await emailService.sendEmailVerification(emailParams, job.id);
 
         console.log(`Email service responded with ${JSON.stringify(emailResponse, null, 2)}`);
-
 
         if (emailResponse.error) {
             if (isRetryableError(emailResponse.error)) {
@@ -87,13 +80,11 @@ export class ProcessJobs {
                 lockedUntil: null,
                 claimToken: null,
                 lastError: null,
-            }
-        })
+            },
+        });
     }
-
 }
 
 const processJobs = new ProcessJobs();
 
 export default processJobs;
-

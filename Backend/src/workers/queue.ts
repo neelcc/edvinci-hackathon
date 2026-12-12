@@ -4,10 +4,9 @@ import { EventJob, JobStatus } from "../generated/prisma/client.js";
 import processJobs from "./jobs.js";
 
 export async function claimJobs(): Promise<EventJob[]> {
-    
-  const claimToken = crypto.randomUUID();
+    const claimToken = crypto.randomUUID();
 
-  const jobs = await prisma.$queryRaw<EventJob[]>`
+    const jobs = await prisma.$queryRaw<EventJob[]>`
     WITH eligible_jobs AS (
       SELECT id
       FROM "EventJob"
@@ -36,22 +35,21 @@ export async function claimJobs(): Promise<EventJob[]> {
     RETURNING job.*;
   `;
 
-  logger.info(`Claimed ${jobs.length} jobs`);
+    logger.info(`Claimed ${jobs.length} jobs`);
 
-  return jobs;
-
+    return jobs;
 }
-   
+
 export async function processJob(job: EventJob) {
- logger.info(`Processing job ${job.id}`);
-        switch (job.action) {
-            case "EMAIL_VERIFICATION":
-                await processJobs.processEmailVerificationJob(job);
-                break;
-        }
+    logger.info(`Processing job ${job.id}`);
+    switch (job.action) {
+        case "EMAIL_VERIFICATION":
+            await processJobs.processEmailVerificationJob(job);
+            break;
+    }
 }
 
-export async function incrementJobAttempts(job: EventJob) : Promise<EventJob> {
+export async function incrementJobAttempts(job: EventJob): Promise<EventJob> {
     return await prisma.eventJob.update({
         where: {
             id: job.id,
@@ -62,7 +60,7 @@ export async function incrementJobAttempts(job: EventJob) : Promise<EventJob> {
             attempts: {
                 increment: 1,
             },
-        }
+        },
     });
 }
 
@@ -82,10 +80,9 @@ async function finalizeJob(job: EventJob, status: JobStatus, reason?: string) {
         },
     });
 
-      if (result.count === 0) {
-    logger.warn(`Job ${job.id} claim was lost`);
-  }
- 
+    if (result.count === 0) {
+        logger.warn(`Job ${job.id} claim was lost`);
+    }
 }
 
 export async function markJobFailed(job: EventJob) {
@@ -94,13 +91,11 @@ export async function markJobFailed(job: EventJob) {
 }
 
 export async function markJobExpired(job: EventJob) {
-   finalizeJob(job, JobStatus.EXPIRED, "Verification URL has expired");
+    finalizeJob(job, JobStatus.EXPIRED, "Verification URL has expired");
     return;
 }
 
 export async function markJobCancelled(job: EventJob) {
-   finalizeJob(job, JobStatus.CANCELLED, "Email has been changed or user has been deleted");
+    finalizeJob(job, JobStatus.CANCELLED, "Email has been changed or user has been deleted");
     return;
 }
-
-

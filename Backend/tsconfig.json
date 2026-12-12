@@ -1,20 +1,20 @@
 {
-  "compilerOptions": {
-    "target": "ES2023",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "rootDir": "./src",
-    "outDir": "./dist",
+    "compilerOptions": {
+        "target": "ES2023",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "rootDir": "./src",
+        "outDir": "./dist",
 
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "resolveJsonModule": true,
-    "forceConsistentCasingInFileNames": true,
+        "strict": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "forceConsistentCasingInFileNames": true,
 
-    "sourceMap": true,
-    "types": ["node"]
-  },
-  "include": ["src/**/*", "src/integrations/google-drive"],
-  "exclude": ["node_modules", "dist"]
+        "sourceMap": true,
+        "types": ["node"]
+    },
+    "include": ["src/**/*", "src/integrations/google-drive"],
+    "exclude": ["node_modules", "dist"]
 }

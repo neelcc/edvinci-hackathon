@@ -6,15 +6,14 @@ import { calculateDelay } from "../utils/index.js";
 import { markJobFailed } from "./queue.js";
 
 export async function scheduleRetry(job: EventJob) {
-
-     if (job.attempts >= env.EMAIL_MAX_ATTEMPTS) {
+    if (job.attempts >= env.EMAIL_MAX_ATTEMPTS) {
         await markJobFailed(job);
-                return;
-        }
-    
+        return;
+    }
+
     const delay = calculateDelay(job.attempts);
 
-         await prisma.eventJob.update({
+    await prisma.eventJob.update({
         where: {
             id: job.id,
             claimToken: job.claimToken,
@@ -29,10 +28,6 @@ export async function scheduleRetry(job: EventJob) {
         select: {
             id: true,
             attempts: true,
-        }
-    })
-
+        },
+    });
 }
-
-
-

@@ -50,3 +50,31 @@ export const ConnectionStatus = {
 } as const
 
 export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof ConnectionStatus]
+
+
+export const DocumentStatus = {
+  NOT_INDEXED: 'NOT_INDEXED',
+  QUEUED: 'QUEUED',
+  PROCESSING: 'PROCESSING',
+  READY: 'READY',
+  FAILED: 'FAILED'
+} as const
+
+export type DocumentStatus = (typeof DocumentStatus)[keyof typeof DocumentStatus]
+
+
+export const LearnRole = {
+  USER: 'USER',
+  ASSISTANT: 'ASSISTANT'
+} as const
+
+export type LearnRole = (typeof LearnRole)[keyof typeof LearnRole]
+
+
+export const LearnStatus = {
+  ANSWERED: 'ANSWERED',
+  PARTIALLY_ANSWERED: 'PARTIALLY_ANSWERED',
+  INSUFFICIENT_EVIDENCE: 'INSUFFICIENT_EVIDENCE'
+} as const
+
+export type LearnStatus = (typeof LearnStatus)[keyof typeof LearnStatus]

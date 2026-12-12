@@ -76,3 +76,28 @@ export type EmailEvent = Prisma.EmailEventModel
  * 
  */
 export type DriveConnection = Prisma.DriveConnectionModel
+/**
+ * Model Document
+ * 
+ */
+export type Document = Prisma.DocumentModel
+/**
+ * Model IngestionJob
+ * 
+ */
+export type IngestionJob = Prisma.IngestionJobModel
+/**
+ * Model Conversation
+ * 
+ */
+export type Conversation = Prisma.ConversationModel
+/**
+ * Model Message
+ * 
+ */
+export type Message = Prisma.MessageModel
+/**
+ * Model EmbeddingBudget
+ * 
+ */
+export type EmbeddingBudget = Prisma.EmbeddingBudgetModel

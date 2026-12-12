@@ -4,12 +4,11 @@ import { asyncWrapper } from "../utils/wrapper.js";
 
 const router = Router();
 const webhookController = new WebhookController();
-    
 
 router.post(
     "/resend",
     raw({ type: "application/json" }),
-    asyncWrapper(webhookController.handleResendWebhook)
+    asyncWrapper(webhookController.handleResendWebhook),
 );
 
 export default router;

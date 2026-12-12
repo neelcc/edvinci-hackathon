@@ -1,0 +1,3 @@
+ALTER TABLE "IngestionJob"
+ADD COLUMN "checkpoint" JSONB,
+ADD COLUMN "throttleCount" INTEGER NOT NULL DEFAULT 0;
