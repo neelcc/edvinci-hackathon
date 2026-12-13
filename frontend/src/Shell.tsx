@@ -133,7 +133,13 @@ export default function Shell({ children }: { children: ReactNode }) {
     modules.find((m) => m.path !== "/" && pathname.startsWith(m.path)) ??
     modules[0];
   const menu = menus[mod.name as keyof typeof menus],
-    item = menu.find(([, path]) => path === pathname)?.[0] ?? "Conversation";
+    item =
+      menu.find(([, path]) => path === pathname)?.[0] ??
+      (mod.name === "Practice"
+        ? pathname.startsWith("/practice/results/")
+          ? "Results"
+          : "Assessment"
+        : "Conversation");
   const [open, setOpen] = useState(() => window.innerWidth > 760),
     [profile, setProfile] = useState(false),
     [error, setError] = useState("");
@@ -226,7 +232,12 @@ export default function Shell({ children }: { children: ReactNode }) {
               <h2>{mod.name}</h2>
               <nav aria-label={mod.name + " navigation"}>
                 {menu.map(([name, path, Icon]) => (
-                  <NavLink end key={path} to={path} onClick={mobileClose}>
+                  <NavLink
+                    end={path !== "/practice/results"}
+                    key={path}
+                    to={path}
+                    onClick={mobileClose}
+                  >
                     <Icon size={16} />
                     {name}
                   </NavLink>

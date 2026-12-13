@@ -7,15 +7,7 @@
 } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowUp,
-  BookOpen,
-  ChevronDown,
-  FileText,
-  PanelRight,
-  Search,
-  Square,
-} from "lucide-react";
+import { ArrowUp, BookOpen, FileText, PanelRight, Square } from "lucide-react";
 import { useDocuments, fileType, type DocumentRow } from "../documents/data";
 import { Button } from "@/components/ui/button";
 import { api, errorText } from "@/lib/api";
@@ -23,75 +15,7 @@ import { history, conversationsPath, threads, type Conversation } from "./data";
 import { Answer } from "./Answer";
 import { Sources, type SourceSelection } from "./Sources";
 import { useTurn, type PendingTurn } from "./useTurn";
-function Selector({
-  docs,
-  selected,
-}: {
-  docs: DocumentRow[];
-  selected?: DocumentRow;
-}) {
-  const [open, setOpen] = useState(false),
-    [search, setSearch] = useState("");
-  const nav = useNavigate(),
-    matches = docs.filter(
-      (d) =>
-        d.status === "READY" &&
-        d.name.toLowerCase().includes(search.toLowerCase()),
-    );
-  return (
-    <div
-      className="selector"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false);
-      }}
-    >
-      <Button
-        variant="outline"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <FileText size={15} />
-        {selected?.name ?? "Select a document"}
-        <ChevronDown size={14} />
-      </Button>
-      {open && (
-        <div className="doc-menu">
-          <label className="search">
-            <Search size={14} />
-            <input
-              autoFocus
-              aria-label="Search ready documents"
-              placeholder="Search ready documents…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          {matches.map((d) => (
-            <button
-              key={d.id}
-              onClick={() => {
-                setOpen(false);
-                nav("/learn/chat/" + d.id);
-              }}
-            >
-              <FileText size={15} />
-              {d.name}
-            </button>
-          ))}
-          {!matches.length && (
-            <p>
-              No ready documents found.{" "}
-              <Link to="/learn/documents">Open library</Link>
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+import { DocumentSelector } from "@/components/DocumentSelector";
 function Workspace({
   doc,
   docs,
@@ -226,7 +150,13 @@ function Workspace({
                     ? "Ask a question grounded in your selected document."
                     : "Choose a ready document to start learning."}
                 </p>
-                {!thread && <Selector docs={docs} selected={doc} />}
+                {!thread && (
+                  <DocumentSelector
+                    onSelect={(d) => nav("/learn/chat/" + d.id)}
+                    docs={docs}
+                    selected={doc}
+                  />
+                )}
               </div>
             ) : null}
             {messages?.map((m) => (

@@ -16,6 +16,9 @@ export const globalErrorHandler = (
         const expected = createHttpError.isHttpError(err);
         if (expected && err.headers?.["Retry-After"])
             res.set("Retry-After", err.headers["Retry-After"]);
+        console.log("----------------------------")
+        console.log("error", err )
+        console.log("----------------------------")
         res.status(expected ? err.status : 500).json({
             errors: [
                 { ref: errorId, msg: expected ? err.message : "The document request failed." },

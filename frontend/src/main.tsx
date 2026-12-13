@@ -13,6 +13,7 @@ import { auth } from "./features/auth/client";
 import Shell from "./Shell";
 import "@fontsource-variable/geist";
 import "./styles.css";
+const Practice = lazy(() => import("./features/practice/Practice"));
 const Auth = lazy(() => import("./features/auth/Auth")),
   Documents = lazy(() => import("./features/documents/Documents")),
   Learn = lazy(() => import("./features/learn/Learn"));
@@ -74,10 +75,8 @@ function App() {
             path="learn/chat/:documentId/:conversationId?"
             element={<Learn />}
           />
+          <Route path="practice/*" element={<Practice />} />
           {[
-            "practice",
-            "practice/history",
-            "practice/results",
             "recall",
             "courses",
             "courses/active",

@@ -75,9 +75,14 @@ it.each(["quote", "ambiguous", "unsupported", "duplicate", "malformed", "wrong k
                 return {
                     checks: [
                         {
-                            answer: kind === "wrong key" ? "B" : "A",
-                            unique: true,
-                            supported: kind !== "unsupported",
+                            item: 0,
+                            options:
+                                kind === "wrong key"
+                                    ? { A: "WRONG", B: "CORRECT", C: "WRONG", D: "WRONG" }
+                                    : { A: "CORRECT", B: "WRONG", C: "WRONG", D: "WRONG" },
+                            duplicateOf: "NONE",
+                            grounding:
+                                kind === "unsupported" ? "UNSUPPORTED_EXPLANATION" : "SUPPORTED",
                         },
                     ],
                 };

@@ -93,7 +93,12 @@ describe.runIf(process.env.RUN_PRACTICE_TESTS === "1")("Practice persistence", (
             };
             if (stage === "practice-review")
                 return schema.parse({
-                    checks: items.map(() => ({ answer: "A", supported: true, unique: true })),
+                    checks: items.map((_, item) => ({
+                        item,
+                        options: { A: "CORRECT", B: "WRONG", C: "WRONG", D: "WRONG" },
+                        grounding: "SUPPORTED",
+                        duplicateOf: "NONE",
+                    })),
                 });
             expect(excerpts).toEqual([quote]);
             const n = Number(/exactly (\d+)/.exec(input)![1]);

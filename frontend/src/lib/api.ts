@@ -5,6 +5,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public ref?: string,
   ) {
     super(message);
   }
@@ -12,7 +13,7 @@ export class ApiError extends Error {
 export async function request(
   path: string,
   signal?: AbortSignal,
-  body?: object,
+  body?: object | null,
   accept = "application/json",
 ) {
   const response = await fetch(origin + path, {
@@ -22,7 +23,10 @@ export async function request(
       Accept: accept,
       ...(body && { "Content-Type": "application/json" }),
     },
-    ...(body && { method: "POST", body: JSON.stringify(body) }),
+    ...(body !== undefined && {
+      method: "POST",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
@@ -35,6 +39,9 @@ export async function request(
         data.message ??
         "Request failed (" + response.status + ")") +
         (delay ? " Retry after " + delay + " seconds." : ""),
+      data.errors?.[0]?.ref ??
+        response.headers.get("X-Request-Id") ??
+        undefined,
     );
   }
   return response;
@@ -42,7 +49,7 @@ export async function request(
 export async function api<T>(
   path: string,
   signal?: AbortSignal,
-  body?: object,
+  body?: object | null,
 ): Promise<T> {
   return (await request(path, signal, body)).json();
 }

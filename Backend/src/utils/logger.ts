@@ -9,7 +9,9 @@ const devFormat = combine(
     errors({ stack: true }),
     printf(({ level, message, timestamp, stack, ...fields }) => {
         const context =
-            fields.module === "ingestion" || fields.module === "learn"
+            fields.module === "ingestion" ||
+            fields.module === "learn" ||
+            fields.module === "practice"
                 ? " " +
                   Object.entries(fields)
                       .map(([key, value]) => key + "=" + JSON.stringify(value))
