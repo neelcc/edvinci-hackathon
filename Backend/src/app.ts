@@ -2,6 +2,7 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import documentsRouter from "./documents/routes.js";
 import learnRouter from "./learn/learn.routes.js";
+import practiceRouter from "./practice/routes.js";
 import cors from "cors";
 import helmet from "helmet";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
@@ -23,6 +24,7 @@ app.use(
         origin: env.CLIENT_URL,
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+        exposedHeaders: ["Retry-After", "X-Request-Id"],
         allowedHeaders: ["Content-Type", "Authorization"],
     }),
 );
@@ -33,7 +35,7 @@ app.use("/api/webhooks", webhookRoutes);
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/integrations/drive", googleDriveRoutes);
-app.use("/api/documents", learnRouter, documentsRouter);
+app.use("/api/documents", learnRouter, practiceRouter, documentsRouter);
 app.use(
     "/documents",
     helmet({

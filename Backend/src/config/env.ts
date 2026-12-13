@@ -37,15 +37,15 @@ const envSchema = z.object({
     GEMINI_EMBED_BATCH_SIZE: z.coerce.number().int().min(1).max(16).default(4),
     GEMINI_EMBED_RPM: z.coerce.number().int().positive().default(12),
     GEMINI_EMBED_TPM: z.coerce.number().int().positive().default(12000),
-    LEARN_GENERATION_MODEL: z
-        .string()
-        .regex(/^[a-z0-9-]+$/)
-        .default("gemini-3.5-flash-lite"),
     LEARN_CANDIDATE_LIMIT: z.coerce.number().int().min(1).max(30).default(10),
     LEARN_CONTEXT_LIMIT: z.coerce.number().int().min(1).max(8).default(5),
     DOCLING_URL: z.url().default("http://127.0.0.1:5001"),
     QDRANT_URL: z.url().default("http://127.0.0.1:6333"),
     QDRANT_API_KEY: z.string().min(1).optional(),
+    PRACTICE_THRESHOLD: z.coerce.number().int().min(1).max(100).default(70),
+    PRACTICE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(1800000).default(300000),
+    OLLAMA_MODEL: z.string().min(1).default("qwen2.5-coder:7b"),
+    OLLAMA_BASE_URL: z.string().url().default("http://localhost:11434"),
 
     LOG_LEVEL: z.enum(["error", "warn", "info", "http", "debug"]).default("info"),
 });

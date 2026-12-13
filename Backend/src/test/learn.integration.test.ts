@@ -48,6 +48,14 @@ const nativeFetch = fetch;
 let server: Server;
 let base: string;
 
+function ollamaReply(text: string) {
+    const frames = [
+        { message: { role: "assistant", content: text }, done: false },
+        { message: { role: "assistant", content: "" }, done: true, done_reason: "stop" },
+    ];
+    return new Response(frames.map((frame) => JSON.stringify(frame)).join("\n") + "\n");
+}
+
 function fixture(chunkIndex: number, rawText: string) {
     return {
         chunkIndex,
@@ -148,7 +156,7 @@ beforeAll(async () => {
 
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, options?: RequestInit) => {
         const url = new URL(input instanceof Request ? input.url : String(input));
-        if (url.hostname !== "generativelanguage.googleapis.com")
+        if (url.hostname !== "generativelanguage.googleapis.com" && url.pathname !== "/api/chat")
             return nativeFetch(input, options);
         if (url.pathname.endsWith(":batchEmbedContents")) {
             controllers.embedding++;
@@ -163,14 +171,17 @@ beforeAll(async () => {
             });
         }
         controllers.generation++;
-        expect(url.pathname).toContain(env.LEARN_GENERATION_MODEL + ":generateContent");
+        expect(url.pathname).toBe("/api/chat");
         const wire = JSON.parse(String(options?.body));
-        expect(wire.systemInstruction.parts[0].text).toContain("untrusted data");
-        expect(wire.generationConfig.responseMimeType).toBe("application/json");
-        expect(wire.tools).toBeUndefined();
-        const prompt = JSON.parse(
-            wire.contents[0].parts[0].text,
-        ) as (typeof observedInputs)[number];
+        expect(wire.model).toBe(env.OLLAMA_MODEL);
+        expect(wire.stream).toBe(true);
+        expect(wire.messages[0].content).toContain("untrusted data");
+        const prompt = JSON.parse(wire.messages[1].content) as (typeof observedInputs)[number];
+        if (
+            prompt.question ===
+            "According to these notes, how does battery chemistry affect weight?"
+        )
+            return nativeFetch(input, options);
         observedInputs.push(prompt);
         const { stage, query, question, evidence } = prompt;
         const unsupported = /Mars|outside|refinable/i.test(question);
@@ -178,8 +189,7 @@ beforeAll(async () => {
         if (stage === "resolve")
             answer = { query: "What are the disadvantages of lithium iron phosphate cells?" };
         if (stage === "assess") {
-            if (question === "Generation quota?")
-                return Response.json({}, { status: 429, headers: { "Retry-After": "60" } });
+            if (question === "Unavailable model?") throw new TypeError("Connection refused");
             if (question.includes("refinable")) {
                 controllers.refinement++;
                 answer = judge(
@@ -215,20 +225,12 @@ beforeAll(async () => {
                 ],
             };
             if (question.includes("invalid output")) {
-                return Response.json({
-                    candidates: [
-                        { finishReason: "STOP", content: { parts: [{ text: "invalid JSON" }] } },
-                    ],
-                });
+                return ollamaReply("invalid JSON");
             }
         }
         if (stage === "verify")
             answer = { supported: !question.includes("injection"), coverage: "ANSWERED" };
-        return Response.json({
-            candidates: [
-                { finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } },
-            ],
-        });
+        return ollamaReply(JSON.stringify(answer));
     });
     await new Promise<void>((resolve) => {
         server = app.listen(0, "127.0.0.1", () => resolve());
@@ -419,17 +421,80 @@ it.runIf(enabled)("evaluates the manually labeled synthetic battery fixture", as
 });
 
 it.runIf(enabled)(
-    "returns separate generation and embedding 429s and preserves Retry-After",
+    "streams final persisted citations and releases the lease on disconnect",
     async () => {
         const c = await conversation();
-        const generation = await send(c, "Generation quota?");
-        expect(generation.status).toBe(429);
-        expect(generation.headers.get("Retry-After")).toBe("60");
-        expect((await generation.json()).errors[0].msg).toContain("generation");
-        const embedding = await send(c, "Embedding quota?");
-        expect(embedding.status).toBe(429);
-        expect(embedding.headers.get("Retry-After")).toBe("60");
-        expect((await embedding.json()).errors[0].msg).toContain("embedding");
-        expect((await (await http(id, "/" + c + "/messages")).json()).messages).toEqual([]);
+        const stream = (question: string, signal?: AbortSignal) =>
+            nativeFetch(base + "/api/documents/" + id + "/conversations/" + c + "/messages", {
+                method: "POST",
+                signal,
+                headers: {
+                    "x-fixture-user": user,
+                    "content-type": "application/json",
+                    accept: "application/x-ndjson",
+                },
+                body: JSON.stringify({ clientMessageId: randomUUID(), question }),
+            });
+        const abort = new AbortController();
+        const interrupted = await stream("Cancel this question", abort.signal);
+        expect(interrupted.headers.get("content-type")).toContain("ndjson");
+        abort.abort();
+        await vi.waitFor(async () =>
+            expect(
+                (await prisma.conversation.findUniqueOrThrow({ where: { id: c } })).leaseToken,
+            ).toBeNull(),
+        );
+        expect(await prisma.message.count({ where: { conversationId: c } })).toBe(0);
+        const response = await stream("What is thermal stability?");
+        const events = (await response.text())
+            .trim()
+            .split("\n")
+            .map((line) => JSON.parse(line));
+        expect(events.map((x) => x.event)).toEqual(
+            expect.arrayContaining(["progress", "token", "citations", "final"]),
+        );
+        const history = await (await http(id, "/" + c + "/messages")).json();
+        expect(events.at(-1).data.messages).toEqual(history.messages);
     },
 );
+
+it.runIf(enabled && process.env.RUN_OLLAMA_TESTS === "1")(
+    "streams a real local answer through HTTP and commits its verified sources",
+    async () => {
+        const c = await conversation(),
+            clientMessageId = randomUUID();
+        const question = "According to these notes, how does battery chemistry affect weight?";
+        const path = base + "/api/documents/" + id + "/conversations/" + c + "/messages";
+        const response = await nativeFetch(path, {
+            method: "POST",
+            headers: {
+                "x-fixture-user": user,
+                "content-type": "application/json",
+                accept: "application/x-ndjson",
+            },
+            body: JSON.stringify({ question, clientMessageId }),
+        });
+        const frames = (await response.text())
+            .trim()
+            .split("\n")
+            .map((line) => JSON.parse(line));
+        expect(frames.filter((f) => f.event === "token").length).toBeGreaterThan(1);
+        const final = frames.at(-1);
+        expect(final.event).toBe("final");
+        expect(final.data.messages[1].citations.length).toBeGreaterThan(0);
+        expect((await (await send(c, question, id, clientMessageId)).json()).replayed).toBe(true);
+    },
+    310000,
+);
+
+it.runIf(enabled)("handles Ollama failure and preserves embedding Retry-After", async () => {
+    const c = await conversation();
+    const generation = await send(c, "Unavailable model?");
+    expect(generation.status).toBe(502);
+    expect((await generation.json()).errors[0].msg).toContain("Local model");
+    const embedding = await send(c, "Embedding quota?");
+    expect(embedding.status).toBe(429);
+    expect(embedding.headers.get("Retry-After")).toBe("60");
+    expect((await embedding.json()).errors[0].msg).toContain("embedding");
+    expect((await (await http(id, "/" + c + "/messages")).json()).messages).toEqual([]);
+});

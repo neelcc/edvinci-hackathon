@@ -101,3 +101,8 @@ export type Message = Prisma.MessageModel
  * 
  */
 export type EmbeddingBudget = Prisma.EmbeddingBudgetModel
+/**
+ * Model Assessment
+ * 
+ */
+export type Assessment = Prisma.AssessmentModel

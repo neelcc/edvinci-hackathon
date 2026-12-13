@@ -82,6 +82,8 @@ export class LearnService {
         clientMessageId: string,
         question: string,
         requestId: string,
+        clientSignal = new AbortController().signal,
+        emit?: Parameters<LearnWorkflow["run"]>[3],
     ) {
         const started = performance.now();
         const requestLog = log.child({ requestId, documentId, conversationId });
@@ -119,7 +121,7 @@ export class LearnService {
                     userId,
                     OR: [{ leaseUntil: null }, { leaseUntil: { lte: new Date() } }],
                 },
-                data: { leaseToken: token, leaseUntil: new Date(Date.now() + 120_000) },
+                data: { leaseToken: token, leaseUntil: new Date(Date.now() + 330_000) },
             });
             if (!claim.count)
                 throw createHttpError(409, "This conversation is already answering a question.");
@@ -132,7 +134,7 @@ export class LearnService {
                 take: 8,
                 select: { role: true, content: true },
             });
-            const signal = AbortSignal.timeout(75_000);
+            const signal = AbortSignal.any([clientSignal, AbortSignal.timeout(300_000)]);
             const { result } = await this.workflow.run(
                 {
                     userId,
@@ -145,6 +147,7 @@ export class LearnService {
                 },
                 signal,
                 requestLog,
+                emit,
             );
             signal.throwIfAborted();
             const messages = await prisma.$transaction(async (tx) => {
@@ -184,6 +187,7 @@ export class LearnService {
                         citations: result.citations as Prisma.InputJsonValue,
                     },
                 });
+                signal.throwIfAborted();
                 return [user, assistant].map((message) => viewMessage(message, revision));
             });
             held = false;
@@ -206,6 +210,10 @@ export class LearnService {
             }
             throw error;
         } finally {
+            requestLog.info(
+                clientSignal.aborted ? "Learn request cancelled" : "Learn request ended",
+                { durationMs: performance.now() - started },
+            );
             if (held) {
                 try {
                     await prisma.conversation.updateMany({

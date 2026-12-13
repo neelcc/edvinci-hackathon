@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import Markdown from "react-markdown";
+import gfm from "remark-gfm";
+
 type Conversation = { id: string; title: string };
 type Source = {
     supportingText: string;
@@ -56,10 +59,14 @@ export function LearnPanel({
     const [busy, setBusy] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [draft, setDraft] = useState("");
+    const [stage, setStage] = useState("");
+    const revision = documents.find(({ id }) => id === documentId)?.revision;
+    const active = useRef<AbortController | null>(null);
+    useEffect(() => () => active.current?.abort(), [documentId, conversationId, revision]);
     const pending = useRef<{ conversationId: string; text: string; id: string } | null>(null);
     const root = documentId + "/conversations";
     const messagePath = root + "/" + conversationId + "/messages";
-    const revision = documents.find(({ id }) => id === documentId)?.revision;
     const ready = Boolean(revision);
 
     useEffect(() => {
@@ -113,14 +120,22 @@ export function LearnPanel({
             pending.current?.text === text && pending.current.conversationId === conversationId
                 ? pending.current
                 : { text, conversationId, id: crypto.randomUUID() };
+        if (active.current) return;
+        const abort = new AbortController();
+        active.current = abort;
         pending.current = request;
+        setStage("Starting");
+        setDraft("");
         setBusy(true);
         setError("");
         try {
-            const result = await learnApi<{ messages: Message[] }>(messagePath, undefined, {
-                clientMessageId: request.id,
-                question: text,
-            });
+            const result = await streamAnswer(
+                messagePath,
+                { clientMessageId: request.id, question: text },
+                abort.signal,
+                setStage,
+                setDraft,
+            );
             setMessages((current) => [
                 ...current,
                 ...result.messages.filter((item) => !current.some(({ id }) => id === item.id)),
@@ -128,8 +143,12 @@ export function LearnPanel({
             setQuestion("");
             pending.current = null;
         } catch (error) {
+            if (abort.signal.aborted) return;
             setError((error as Error).message);
         } finally {
+            active.current = null;
+            setStage("");
+            setDraft("");
             setBusy(false);
         }
     }
@@ -206,8 +225,14 @@ export function LearnPanel({
                     <ol className="learn-messages" aria-live="polite">
                         {messages.map((message) => (
                             <li key={message.id}>
-                                <strong>{message.role === "USER" ? "You" : "Learn"}</strong>
-                                <p>{message.content}</p>
+                                <strong>
+                                    {message.role === "USER"
+                                        ? "You"
+                                        : message.status === "INSUFFICIENT_EVIDENCE"
+                                          ? "Learn (insufficient evidence)"
+                                          : "Learn (source checked)"}
+                                </strong>
+                                <Markdown remarkPlugins={[gfm]}>{message.content}</Markdown>
                                 {message.role === "ASSISTANT" &&
                                     (message.citationsStale || message.revision !== revision) && (
                                         <small>
@@ -242,6 +267,13 @@ export function LearnPanel({
                             </li>
                         ))}
                     </ol>
+                    {stage && (
+                        <aside>
+                            <p role="status">{stage} ? Provisional</p>
+                            <Markdown remarkPlugins={[gfm]}>{draft}</Markdown>
+                            <button onClick={() => active.current?.abort()}>Cancel</button>
+                        </aside>
+                    )}
                     <form
                         onSubmit={(event) => {
                             event.preventDefault();
@@ -267,4 +299,59 @@ export function LearnPanel({
             )}
         </section>
     );
+}
+
+async function streamAnswer(
+    path: string,
+    body: object,
+    signal: AbortSignal,
+    stage: (s: string) => void,
+    draft: React.Dispatch<React.SetStateAction<string>>,
+) {
+    const response = await fetch("/api/documents/" + path, {
+        method: "POST",
+        credentials: "include",
+        signal,
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+        body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.errors?.[0]?.msg ?? error.message ?? "Request failed.");
+    }
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    const stages: Record<string, string> = {
+        resolveQuery: "Resolving question",
+        retrieve: "Searching document",
+        assessEvidence: "Assessing evidence",
+        generateAnswer: "Writing explanation",
+        verifyGrounding: "Checking sources",
+    };
+    let buffer = "";
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done)
+                throw new Error("Stream interrupted. Retry this question to recover the result.");
+            buffer += value;
+            let newline;
+            while ((newline = buffer.indexOf("\n")) >= 0) {
+                const { event, data } = JSON.parse(buffer.slice(0, newline));
+                buffer = buffer.slice(newline + 1);
+                if (event === "progress") stage(stages[data.stage] ?? data.stage);
+                if (event === "reset") draft("");
+                if (event === "token") draft((current) => current + data.text);
+                if (event === "error")
+                    throw new Error(
+                        data.message +
+                            (data.retryAfter
+                                ? " Retry after " + data.retryAfter + " seconds."
+                                : ""),
+                    );
+                if (event === "final") return data as { messages: Message[]; replayed: boolean };
+            }
+        }
+    } finally {
+        await reader.cancel();
+    }
 }

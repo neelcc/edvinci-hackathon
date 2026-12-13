@@ -10,9 +10,9 @@ The Documents page imports Drive metadata. Explicitly making a document ready cr
 | --- | --- |
 | React | `documents-web/learn.tsx` adds `LearnPanel` to the existing Documents page. |
 | Route | `src/learn/learn.routes.ts` registers endpoints, assigns a request ID, calls `requireAuth`, and validates params and bodies with Zod. |
-| Controller | `LearnController` extracts the authenticated user and validated input, delegates to `LearnService`, and sends JSON. The router binds its methods. |
+| Controller | `LearnController` extracts the authenticated user and validated input, delegates to `LearnService`, and negotiates JSON or a newline-delimited JSON stream. The router binds its methods. |
 | Service | `LearnService` manages PostgreSQL history, ownership, message idempotency, and the conversation lease. `RetrievalService` checks the document and retrieves ranked points. Prisma calls stay in the services because their transactions are part of the workflow. |
-| Integrations | `LearnGemini.structured` handles Gemini structured output. `sharedEmbeddings` wraps the existing embedding transport and PostgreSQL quota budget. `src/documents/vectors.ts` provides the existing Qdrant collection and HTTP client. |
+| Integrations | `OllamaIntegration.structured` in `src/integrations/ollama.ts` adapts LangChain ChatOllama. `sharedEmbeddings` wraps the existing embedding transport and PostgreSQL quota budget. `src/documents/vectors.ts` provides the existing Qdrant collection and HTTP client. |
 | Orchestration | `LearnWorkflow.run` executes a typed LangGraph `StateGraph`. PostgreSQL stores the final conversation history. The graph has no checkpointer or tools. |
 
 ## Complete request lifecycle
@@ -21,8 +21,8 @@ The Documents page imports Drive metadata. Explicitly making a document ready cr
 2. `LearnService.send` finds the conversation under both the authenticated user and the requested document, checks the active revision, and looks for an already committed turn. It takes a short conversation lease before generating a new reply.
 3. The workflow uses up to eight messages from the active revision. `resolveQuery` skips the model for a standalone question and uses a structured rewrite for likely follow-up references. Only the retrieval query can change. The original question remains available to the evaluator and answer generator.
 4. `retrieve` calls `RetrievalService.retrieve`. `assessEvidence` decides whether the supplied excerpts cover the question. If the assessment suggests a distinct rephrasing, `refineQuery` can run retrieval one additional time.
-5. `generateAnswer` drafts supported claims. `verifyGrounding` validates their citation IDs and exact quotes, then asks Gemini in a separate call whether the cited evidence entails each claim and how much of the question is covered. A rejected draft can be repaired once.
-6. `finalize` returns an answer, a partial answer, or the fixed refusal. The service locks the PostgreSQL document row, checks the revision again, and saves both messages and citations in one transaction. Express sends ordinary JSON after the commit.
+5. `generateAnswer` drafts supported claims. `verifyGrounding` validates their citation IDs and exact quotes, then asks Ollama in a separate call whether the cited evidence entails each claim and how much of the question is covered. A rejected draft can be repaired once.
+6. `finalize` returns an answer, a partial answer, or the fixed refusal. The service locks the PostgreSQL document row, checks the revision again, and saves both messages and citations in one transaction. Express sends the authoritative final pair after commit.
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,7 @@ flowchart TD
     I -->|Supported| J["Prepare verified response"]
     H --> K["Recheck revision and persist turn atomically"]
     J --> K
-    K --> L["Return JSON with citations"]
+    K --> L["Send committed citations and final"]
 ```
 
 Text flow for a successful request:
@@ -48,7 +48,7 @@ Text flow for a successful request:
 ```text
 LearnPanel -> learn.routes -> LearnController.send -> LearnService.send
   -> LearnWorkflow.run -> RetrievalService.retrieve -> sharedEmbeddings and Qdrant
-  -> LearnGemini.structured (assessment, claims, verification)
+  -> OllamaIntegration.structured (assessment, claims, verification)
   -> PostgreSQL transaction -> validated response
 ```
 
@@ -61,7 +61,7 @@ LearnPanel -> learn.routes -> LearnController.send -> LearnService.send
 
 ## Generation, grounding and citations
 
-`LearnGemini.structured` calls the Gemini Developer API with configurable `LEARN_GENERATION_MODEL`, defaulting to `gemini-3.5-flash-lite`. Its system instructions define the trust boundary. User text, previous turns, and retrieved excerpts travel as JSON data in the user turn. No web or execution tools are available. Zod produces a provider schema and validates the returned JSON locally. An invalid grounding result fails closed, and a malformed answer can use the one repair attempt.
+`OllamaIntegration.structured` calls LangChain ChatOllama.stream against OLLAMA_BASE_URL (default http://localhost:11434) with OLLAMA_MODEL (default qwen2.5-coder:7b). Its system instructions define the trust boundary. User text, previous turns, and retrieved excerpts travel as JSON data in the user turn. No web or execution tools are available. Zod produces a provider schema and validates the returned JSON locally. An invalid grounding result fails closed, and a malformed answer can use the one repair attempt.
 
 Claim citations use stable evidence IDs equal to the stored chunk UUID. Ingestion generates each point ID with UUIDv5 from the document ID and chunk index. The backend resolves each requested quote against the exact supplied excerpt, allowing whitespace normalization, then copies provenance from the Qdrant payload. Docling page numbers, `bbox` and coordinate origin when present, `charspan`, heading lists, and document-item references come from the stored data. A bounding box locates a source item and may cover more than the quoted words. Text-only sources may have headings or document-item references without pages. The browser toggle only shows or hides sources already generated and saved.
 
@@ -72,21 +72,21 @@ The semantic judge uses a separate request to the same generation model. It can 
 - `Conversation` pins a user and document. A different conversation or document never contributes to generation history. The conversation lease prevents concurrent sends in the same thread and expires after a crashed request.
 - `Message` stores a role, content, client request UUID and document revision. Assistant messages additionally store a response status and JSON citations. A unique key on conversation, client request UUID and role prevents duplicate committed turns. The same question and UUID replay the stored pair. A different question with the same UUID returns 409.
 - History shows up to the latest 100 messages. Older-revision responses stay in history with `citationsStale` and no source payload. The graph excludes those turns. A document revision change during generation returns 409 before commit.
-- Embedding and generation throttling return separate 429 messages with `Retry-After`. Embedding shares a persisted budget and provider cooldown with ingestion. Generation uses one in-flight call and its own process-local cooldown. No SDK retry loops run underneath the graph.
+- Embedding throttling carries Retry-After. The shared budget protects both ingestion and retrieval. Ollama connection and streaming failures return 502. The workflow deadline is five minutes and the lease expires after five minutes and thirty seconds.
 - Qdrant failures or malformed point payloads return 502. Missing or unsupported evidence produces a persisted `INSUFFICIENT_EVIDENCE` response. Failed provider calls give the browser a retryable error where appropriate and leave no partial turn.
 - Invalid citations or unsupported claims trigger the one repair attempt and then a refusal. Auth middleware returns 401 for a missing session. Inaccessible documents and conversations return 404. The designated document must be READY to create a conversation or send.
 - Learn logs use the request ID, document ID and conversation ID for tracing. They include timing, ranking scores, counts, and status. Question text, excerpts, prompts and credentials stay out of application logs.
 
 ## API reference
 
-All endpoints use the existing Better Auth session cookie. The document and conversation path parameters are UUIDs. Requests and responses use JSON.
+All endpoints use the existing Better Auth session cookie. The document and conversation path parameters are UUIDs. JSON is the default. The message POST also supports NDJSON.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
 | POST /api/documents/{documentId}/conversations | `{"title":"Battery notes"}` | 201 with the conversation |
 | GET /api/documents/{documentId}/conversations | None | 200 with an array of up to 100 conversations |
 | GET /api/documents/{documentId}/conversations/{conversationId}/messages | None | 200 with `activeRevision` and `messages` |
-| POST /api/documents/{documentId}/conversations/{conversationId}/messages | `{"clientMessageId":"b58b77d8-34d8-49b8-a733-e819710ced33","question":"What affects battery weight?"}` | 201 with the user and assistant messages, or 200 for an idempotent replay |
+| POST /api/documents/{documentId}/conversations/{conversationId}/messages | `{"clientMessageId":"b58b77d8-34d8-49b8-a733-e819710ced33","question":"What affects battery weight?"}` | 201 with the user and assistant messages, or 200 for an idempotent replay or stream |
 
 Example create result:
 
@@ -113,7 +113,7 @@ Validation errors use 400. Missing ownership uses 404, and a non-READY document,
 
 ## Engineering decisions and evaluation
 
-- **Synchronous JSON** makes it possible to verify the full draft before display. A streaming UX would need to buffer claims or stream progress separately.
+- **Content negotiation** preserves synchronous JSON callers. The bundled client opts into NDJSON for provisional answer fragments and progress, then replaces its draft with the committed pair.
 - **PostgreSQL lease and transaction** keep provider calls outside database transactions while protecting the final state. If the provider returns but the response is lost before persistence, retrying may repeat generation. A successfully committed turn can be replayed without another model call.
 - **Dense retrieval baseline** reuses the existing collection. Candidate ranking and semantic grounding can be evaluated independently before adding any other retrieval strategy.
 - **Evaluation harness** in `src/learn/evaluation.ts` accepts labeled cases and a runner returning ranked chunks, supplied evidence, workflow output and durations. Hit Rate@3 and MRR use human-labeled item references. Citation validity checks chunk/revision identity and substring support. False rejection and out-of-scope rejection compare response status to fixture labels. Mean retrieval latency includes embedding and Qdrant. The fixture's end-to-end timing covers the workflow. The battery test dataset labels `#/texts/0` for thermal stability and `#/texts/1` for weight versus energy, with an unrelated Mars question as a negative. Mock Gemini responses make this a regression baseline. They provide no measurement of real model answer quality. The metrics are project-specific and have no RAGAS affiliation.
@@ -150,10 +150,110 @@ npm.cmd test -- --no-file-parallelism
 
 1. Why does the retrieval service check both PostgreSQL ownership and Qdrant payload scope?
 2. Why was an explicit query embedding task type avoided for this index?
-3. When does `resolveQuery` call Gemini, and how does the original question remain available?
+3. When does `resolveQuery` call Ollama, and how does the original question remain available?
 4. Why does the graph assess evidence independently of similarity rank?
 5. What can an exact-source quote verify, and what must the semantic judge still check?
 6. How do the conversation lease and unique message key solve different concurrency problems?
 7. Why is the document revision checked again at commit?
 8. Which part of the embedding rate limiter is shared across processes, and which part is local?
 9. What can the mocked evaluation baseline reveal about retrieval regressions, and what requires a live labeled evaluation?
+
+## Streaming lifecycle
+
+The streaming entry point is the existing authenticated message POST with Accept: application/x-ndjson. LearnController.send installs a response-close listener before calling LearnService.send. The service checks ownership and revision, replays any matching committed pair, claims the lease, loads recent same-revision history and invokes LearnWorkflow.run. Each node can publish a progress frame. The controller starts the stream lazily so validation, authorization and lease conflicts can still use normal HTTP error responses.
+
+OllamaIntegration.structured supplies the Zod-derived JSON Schema to the local model and consumes the LangChain async iterator. For generation only, the workflow extracts incremental claim text from partially decoded JSON and emits append-only Markdown fragments. Sources and model metadata stay internal until verification. The complete JSON must finish normally and pass schema validation. Assessment, reference resolution and entailment checking also run locally. Gemini supplies the query embedding. Local schema constraints enforce output shape, while the judge can still misclassify coverage.
+
+~~~mermaid
+sequenceDiagram
+ participant UI as LearnPanel
+ participant C as LearnController
+ participant S as LearnService
+ participant G as LearnWorkflow
+ participant O as Ollama
+ participant DB as PostgreSQL
+ UI->>C: Authenticated POST with Accept application/x-ndjson
+ C->>S: send with disconnect signal
+ S->>DB: Check replay and acquire lease
+ S->>G: run with history and progress callback
+ G-->>UI: progress during resolution, retrieval and assessment
+ G->>O: Stream structured claims
+ O-->>G: Incremental JSON fragments
+ G-->>UI: token with provisional claim text
+ G->>G: Resolve citation IDs and exact quotes
+ G->>O: Audit entailment and coverage
+ opt Repair once
+ G-->>UI: reset then new generation and verification
+ end
+ G->>S: Verified answer, partial answer or refusal
+ S->>DB: Recheck revision and lease, commit pair
+ C-->>UI: citations then final
+~~~
+
+Each line has the shape {"event":"token","data":{"text":"fragment"}}. Progress carries stage (resolveQuery, retrieve, assessEvidence, generateAnswer or verifyGrounding). Reset carries {}. Citations carries {citations}, final carries {messages,replayed}, and error carries {status,message,retryAfter?}. On disconnect, the request abort signal reaches the graph and Ollama fetch. The service releases its lease in finally. A disconnect after commit can lose delivery, and resending the same question and UUID recovers the pair. After headers have been sent, failures are terminal error frames. An interrupted transport may end without one. LearnPanel clears provisional state in both cases. See FRONTEND_DETAILS.md for the complete client contract.
+
+Winston records retrieval duration, local invocation stage/model, time to first provider fragment, model invocation duration, grounding verdict, completion/cancellation and request duration. A cold model may spend most of its time loading before its first fragment.
+
+~~~powershell
+ollama list
+# If the configured model is missing:
+ollama pull qwen2.5-coder:7b
+# Run ollama serve separately if the daemon is down.
+$env:RUN_OLLAMA_TESTS = "1"
+npx.cmd vitest run src/test/ollama.live.test.ts
+~~~
+
+The live test uses real Ollama with fixed retrieval evidence. The Learn HTTP tests exercise PostgreSQL, Qdrant, cancellation, persistence and provider failures with deterministic provider fixtures. For the combined suite, follow the disposable database setup above and enable all three RUN_*_TESTS flags. Rebuild the UI with npm run build:documents. For each future feature or API modification, update both FLOW.md and FRONTEND_DETAILS.md in the same change.
+The combined HTTP/live test uses real Qdrant retrieval, Ollama generation, streamed frames, PostgreSQL persistence and message replay with a fixture identity and deterministic Gemini query embeddings.
+
+## Practice Mode
+
+Express mounts `src/practice/routes.ts` at `/api/documents`. The seven handlers use the existing `requireAuth` middleware. `PracticeController.handle` supplies request IDs, no-store headers, validated UUIDs, an abort signal and Winston timing. Its sections, create, list, get, submit, results and retest handlers delegate to `PracticeService`. See FRONTEND_DETAILS.md for HTTP contracts.
+
+### Evidence and boundaries
+
+- `PracticeService.sections` and `generate` reuse Learn's `ownedDocument` and `readyRevision`. `RetrievalService.ordered` scrolls Qdrant in pages of 128, verifies each point's ID, owner, document and revision and sorts by chunkIndex. It shares the filter and validation with Learn retrieval. A semantic top-k could omit headings or duplicate titles. Enumeration needs no query embedding or new quota handling.
+- Docling's `chunkDocument` calls `readingOrder` to track title and section_header references by heading level in body traversal order. For flat Markdown conversions, `sectionPath` uses this path only when its titles agree with Docling's chunk headings. Otherwise it follows explicit parent pointers to the body. Only headings shared by all original item references qualify. The worker stores this path in the existing checkpoint and vector payload. Mixed chunks can belong to a common parent but cannot support a narrower child.
+- `outline` groups by document, revision and Docling reference, retaining paths, pages and first/last chunk indices. `resolveSection` accepts an opaque ID, full path, heading, topic without numeric prefix, or a numbered request such as “Test me on Chapter 2”. A number must end at a real boundary. Chapter 20 and Chapter 2.1 cannot satisfy Chapter 2. Missing and ambiguous matches return 422 with alternatives. Membership is checked per chunk, including descendants. An index range alone never authorizes evidence.
+- `PracticeRepository.citations` scopes the conversation to the user and document. Answered and partially answered turns must all match the revision. `fromCitations` checks each stored quotation against its own indexed chunk. Only verified quotations enter the prompt. User text and generated Learn prose are excluded.
+
+### Generation and storage
+
+`PracticeGenerator.generate` uses the shared `OllamaIntegration.structured` and OLLAMA_MODEL (default `qwen2.5-coder:7b`). Generation samples across the selected scope, up to eight 1,600-character excerpts per call. It drafts up to four MCQs per batch with two extra attempts across the assessment. Zod constrains the draft, four options, one key, difficulty, concept, explanation, source index and quote. Normalized duplicates are rejected. Learn's `resolveCitations` verifies the quote and attaches trusted provenance. A second structured call sees no answer key and must select the same unique option, confirm grounding and reject paraphrases. Semantic verification remains probabilistic.
+
+Only a full set reaches `PracticeRepository.insert`. A short transaction locks and rechecks the READY document revision and inserts one Assessment with immutable question UUIDs, JSON questions and source, count and threshold. The document relation supplies ownership. No transaction spans model calls. `get` and `list` scope reads by owner and document. Public views explicitly select safe fields. History and grading use the saved revision snapshot even if the document later changes.
+
+### Grading and retesting
+
+`PracticeService.submit` requires one valid option per stored UUID. TypeScript counts exact ID matches. `PracticeRepository.complete` updates only OPEN rows, then reloads the winner, including after a race. `results` returns the stored selections, keys, explanations, citations and unique missed concepts. Percentage is 100 times score divided by count. At or above the stored threshold the learner has mastered the assessment. Both outcomes are COMPLETED.
+
+`PracticeService.retest` accepts only a completed original below threshold with no child. It revalidates the revision and source, limits evidence to missed chunks, requests one new question per distinct missed concept and excludes previous stems. The original threshold is retained. A unique parentId and an existence check under the document lock prevent multiple children. Failed generation leaves the offer available.
+
+~~~mermaid
+flowchart TD
+    A[Practice route and requireAuth] --> B[PracticeController]
+    B --> C[PracticeService]
+    C -->|Outline or create| D[Owned READY revision]
+    D --> E[Ordered scoped Qdrant chunks]
+    E -->|Outline| F[Verified Docling paths]
+    E --> G[Document, section or Learn quotes]
+    G --> H[Ollama draft and Zod]
+    H --> I[Exact citations and Ollama review]
+    I -->|Enough verified items| J[Lock revision and insert OPEN]
+    I -->|Exhausted| K[Error without insert]
+    J --> L[Public questions]
+    C -->|History or get| M[Scoped repository read]
+    C -->|Submit| N[Compare IDs and conditionally complete]
+    N --> O[Persisted results]
+    C -->|Results| O
+    O -->|Below threshold and original| P[Offer one optional retest]
+    P -->|Requested| D
+~~~
+
+### Practice operations
+
+Apply `npm.cmd run db:deploy` and `npm.cmd run db:generate`, then restart the API and ingestion worker. **Existing indexed documents require reprocessing for section mode.** Whole-document and cited conversation mode can use old points. A missing sectionPath returns 409. An empty path means no verified structure. The current enqueue route skips READY documents. For a controlled rebuild, an operator must mark the selected idle document NOT_INDEXED and enqueue it again for a fresh revision and checkpoint. Old Learn citations then become stale.
+
+PRACTICE_THRESHOLD defaults to 70 (1–100). PRACTICE_TIMEOUT_MS defaults to 300000. Winston records retrieval, validation, generation, creation, grading, retests, request errors and durations. Unavailable providers or repeatedly malformed output return 502, timeouts 504, insufficient verified content 422 and stale state 409. No partial assessment is persisted. Model calls are synchronous from the HTTP client's perspective.
+
+Run `npx.cmd vitest run practice` for fixtures. For HTTP tests set DATABASE_URL to a migrated disposable database ending in _test, start Qdrant and set RUN_PRACTICE_TESTS=1. RUN_PRACTICE_LIVE=1 enables a separate one-question local Ollama smoke test using fixed evidence.

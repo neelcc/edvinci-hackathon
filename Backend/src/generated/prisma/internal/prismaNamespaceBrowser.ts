@@ -62,7 +62,8 @@ export const ModelName = {
   IngestionJob: 'IngestionJob',
   Conversation: 'Conversation',
   Message: 'Message',
-  EmbeddingBudget: 'EmbeddingBudget'
+  EmbeddingBudget: 'EmbeddingBudget',
+  Assessment: 'Assessment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -262,6 +263,25 @@ export const EmbeddingBudgetScalarFieldEnum = {
 } as const
 
 export type EmbeddingBudgetScalarFieldEnum = (typeof EmbeddingBudgetScalarFieldEnum)[keyof typeof EmbeddingBudgetScalarFieldEnum]
+
+
+export const AssessmentScalarFieldEnum = {
+  id: 'id',
+  documentId: 'documentId',
+  revision: 'revision',
+  source: 'source',
+  questions: 'questions',
+  count: 'count',
+  threshold: 'threshold',
+  status: 'status',
+  answers: 'answers',
+  score: 'score',
+  parentId: 'parentId',
+  createdAt: 'createdAt',
+  submittedAt: 'submittedAt'
+} as const
+
+export type AssessmentScalarFieldEnum = (typeof AssessmentScalarFieldEnum)[keyof typeof AssessmentScalarFieldEnum]
 
 
 export const SortOrder = {

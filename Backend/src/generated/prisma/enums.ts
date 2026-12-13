@@ -78,3 +78,11 @@ export const LearnStatus = {
 } as const
 
 export type LearnStatus = (typeof LearnStatus)[keyof typeof LearnStatus]
+
+
+export const AssessmentStatus = {
+  OPEN: 'OPEN',
+  COMPLETED: 'COMPLETED'
+} as const
+
+export type AssessmentStatus = (typeof AssessmentStatus)[keyof typeof AssessmentStatus]

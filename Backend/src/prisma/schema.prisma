@@ -198,6 +198,7 @@ model Document {
   processingError String?
   revision        String?
   ingestionJob    IngestionJob?
+  assessments     Assessment[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   conversations   Conversation[]
@@ -267,4 +268,30 @@ model EmbeddingBudget {
   id           String    @id
   window       Json
   blockedUntil DateTime?
+}
+
+enum AssessmentStatus {
+  OPEN
+  COMPLETED
+}
+
+model Assessment {
+  id           String @id @default(uuid())
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision     String
+  source       Json
+  questions    Json
+  count        Int
+  threshold    Int
+  status       AssessmentStatus @default(OPEN)
+  answers      Json?
+  score        Int?
+  parentId     String? @unique
+  parent       Assessment? @relation("Retest", fields: [parentId], references: [id], onDelete: Cascade)
+  retest       Assessment? @relation("Retest")
+  createdAt    DateTime @default(now())
+  submittedAt  DateTime?
+
+  @@index([documentId, createdAt])
 }

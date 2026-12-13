@@ -9,6 +9,7 @@ import { EmbeddingDeferred } from "../documents/gemini.js";
 import { collection, qdrant } from "../documents/vectors.js";
 import { chunkPayload } from "./contracts.js";
 import { rateLimitError } from "./gemini.integration.js";
+import { logger } from "../utils/logger.js";
 
 export async function ownedDocument(userId: string, documentId: string) {
     const doc = await prisma.document.findFirst({
@@ -37,7 +38,59 @@ const pointResult = z.object({
     }),
 });
 
+const indexedChunk = chunkPayload.extend({
+    chunkIndex: z.number().int().nonnegative(),
+    sectionPath: z.array(z.object({ reference: z.string(), title: z.string() })).optional(),
+});
+export type IndexedChunk = z.infer<typeof indexedChunk>;
+const pageSchema = z.object({
+    result: z.object({
+        points: z.array(z.object({ id: z.uuid(), payload: indexedChunk })),
+        next_page_offset: z.uuid().nullish(),
+    }),
+});
+type Scope = { userId: string; documentId: string; revision: string };
+function filter(scope: Scope) {
+    return { must: Object.entries(scope).map(([key, value]) => ({ key, match: { value } })) };
+}
+function outside(
+    { id, payload }: { id: string; payload: z.infer<typeof chunkPayload> },
+    scope: Scope,
+) {
+    return (
+        payload.chunkId !== id ||
+        payload.userId !== scope.userId ||
+        payload.documentId !== scope.documentId ||
+        payload.revision !== scope.revision
+    );
+}
+
 export class RetrievalService {
+    // Enumerate the revision without losing headings outside a semantic top-k.
+    async ordered(scope: Scope, signal: AbortSignal) {
+        const started = performance.now();
+        const chunks: IndexedChunk[] = [];
+        let offset: string | null | undefined;
+        do {
+            const response = await qdrant(collection + "/points/scroll", signal, "POST", {
+                filter: filter(scope),
+                offset,
+                limit: 128,
+                with_payload: true,
+                with_vector: false,
+            });
+            const page = pageSchema.safeParse(response.body);
+            if (!page.success || page.data.result.points.some((point) => outside(point, scope)))
+                throw createHttpError(502, "Qdrant returned invalid document evidence.");
+            chunks.push(...page.data.result.points.map((p) => p.payload));
+            offset = page.data.result.next_page_offset;
+        } while (offset);
+        logger.info("Practice evidence retrieved", {
+            chunkCount: chunks.length,
+            durationMs: performance.now() - started,
+        });
+        return chunks.sort((a, b) => a.chunkIndex - b.chunkIndex);
+    }
     constructor(private readonly embeddings = sharedEmbeddings) {}
 
     async retrieve(
@@ -93,29 +146,25 @@ export class RetrievalService {
                 limit: env.LEARN_CANDIDATE_LIMIT,
                 with_payload: true,
                 with_vector: false,
-                filter: {
-                    must: Object.entries(scope).map(([key, value]) => ({ key, match: { value } })),
-                },
+                filter: filter(scope),
             },
         );
         const parsed = pointResult.safeParse(response.body);
-        if (
-            !parsed.success ||
-            parsed.data.result.points.some(
-                ({ id, payload }) =>
-                    payload.chunkId !== id ||
-                    payload.userId !== userId ||
-                    payload.documentId !== documentId ||
-                    payload.revision !== revision,
-            )
-        ) {
+        if (!parsed.success || parsed.data.result.points.some((point) => outside(point, scope))) {
             throw createHttpError(502, "Qdrant returned invalid document evidence.");
         }
         const chunks = parsed.data.result.points.map(({ score, payload }) => ({
             ...payload,
             score,
         }));
-        log.info("Document evidence retrieved", {
+
+        console.log("--------------------------------------");
+
+        console.log("Chunks retrieved:", chunks);
+
+        console.log("--------------------------------------");
+
+        logger.info("Document evidence retrieved", {
             durationMs: Math.round(performance.now() - started),
             chunkCount: chunks.length,
             scores: chunks.map(({ score }) => Number(score.toFixed(4))),
