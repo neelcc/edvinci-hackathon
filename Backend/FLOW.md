@@ -263,3 +263,87 @@ Apply `npm.cmd run db:deploy` and `npm.cmd run db:generate`, then restart the AP
 PRACTICE_THRESHOLD defaults to 70 (1–100). PRACTICE_TIMEOUT_MS defaults to 300000. Winston records retrieval, validation, generation, creation, grading, retests, request errors and durations. Unavailable providers or repeatedly malformed output return 502, timeouts 504, insufficient verified content 422 and stale state 409. No partial assessment is persisted. Model calls are synchronous from the HTTP client's perspective.
 
 Run `npx.cmd vitest run practice` for fixtures. For HTTP tests set DATABASE_URL to a migrated disposable database ending in _test, start Qdrant and set RUN_PRACTICE_TESTS=1. RUN_PRACTICE_LIVE=1 enables a separate one-question local Ollama smoke test using fixed evidence.
+
+## Recall Mode
+
+Run npm.cmd run db:deploy and npm.cmd run db:generate before restarting the API. Use a backend GOOGLE_API_KEY with Gemini Live access. GEMINI_LIVE_MODEL defaults to gemini-3.1-flash-live-preview on v1beta. The server uses @google/genai and ws. Configure CLIENT_URL to the browser origin and forward WebSocket upgrades through the HTTPS reverse proxy.
+
+1. src/recall/routes.ts uses requireAuth. RecallController.handle dispatches to RecallService.list, create, find and finish. Creation checks ownership and READY status, uses RetrievalService.ordered and Practice outline/resolveSection, then selects up to six evenly spaced 1,600-character excerpts whose Docling paths contain the verified ID. Section reprocessing requirements match Practice. A short transaction checks the document revision again. A user-scoped unique clientId makes retries idempotent. The private evidence snapshot and provenance stay in PostgreSQL.
+2. RecallSocket.attach checks Origin and the Better Auth cookie before upgrading. RecallService.claim checks scope and revision and atomically leases one PAUSED session or recovers a stale ACTIVE lease. GeminiLive.connect supplies the verified topic, bounded evidence and at most twelve recent turns to a new Live connection. The model listens first and asks one short question at a time. Gemini can request additional evidence through the lookup function. Google receives microphone audio and this context. SnowCode stores transcript text and evidence, never raw audio.
+3. Binary PCM travels at 16 kHz in and 24 kHz out. Automatic voice detection interrupts generation when the student speaks. The server signals playback cancellation and preserves interrupted text as partial. Input and output transcription fragments are accumulated separately. Turn completion and ten-second heartbeats checkpoint ordered snapshots and renew the 30-second lease. Connection loss releases to PAUSED. Reconnection restores transcript context, not exact provider audio state. The 12-minute wall clock limit includes time disconnected. Quota, expiry and transport failures are surfaced without provider details. Winston records connection timing, lifecycle and error codes without speech or keys.
+4. Stop flushes audio and allows up to 1.2 seconds for final transcripts. After stopped, POST end claims evaluation and sets ENDED. RecallEvaluator.evaluate sends only complete student speech and the evidence to OllamaIntegration.structured. It checks exact student quotations for correct or contradicted claims and uses Learn resolveCitations to validate source quotes for every finding. Up to five sampled concepts each earn one point for correct and zero for missing or misconception. Clarity and duration add no points. Feedback JSON contains findings, citations, clarity and revision topics. This is a subjective snapshot. Missing usable speech yields COMPLETED with null feedback. Unverified output leaves ENDED retryable. Completed requests replay the stored result.
+5. Run npx.cmd vitest run recall with RUN_RECALL_TESTS=1 and a migrated disposable DATABASE_URL ending in _test. The test uses real HTTP, WebSocket and PostgreSQL with fixture identity, retrieval, Gemini and Ollama.
+
+### Recall sequence and recovery
+
+~~~mermaid
+sequenceDiagram
+    participant B as Browser
+    participant C as RecallController
+    participant S as RecallService
+    participant Q as RetrievalService and Qdrant
+    participant P as PostgreSQL
+    participant W as RecallSocket
+    participant G as Gemini Live
+    participant O as RecallEvaluator and Ollama
+    B->>C: POST selection and clientId
+    C->>S: create
+    S->>Q: ordered by owner, document and revision
+    S->>P: Lock READY document and upsert snapshot
+    S-->>B: PAUSED detail
+    B->>W: Upgrade with cookie and Origin
+    W->>S: claim after Better Auth
+    S->>P: Lock user and lease session
+    W->>G: GeminiLive.connect with excerpts
+    G-->>W: setupComplete
+    W-->>B: ready and transcript
+    loop While active
+        B->>W: PCM16
+        W->>G: sendRealtimeInput
+        opt Extra evidence requested
+            G->>W: lookup keywords
+            W->>S: lookup under current lease
+            S->>Q: ordered on pinned scope
+            S->>P: Append passage with provenance
+            W-->>G: sendToolResponse
+        end
+        G-->>W: Audio, transcription or interruption
+        W-->>B: PCM or JSON
+        W->>S: checkpoint at turn completion or heartbeat
+    end
+    B->>W: stop
+    W->>S: checkpoint and release
+    W-->>B: stopped
+    B->>C: POST end
+    C->>S: finish
+    S->>P: Claim evaluation and read stored evidence
+    S->>O: evaluate complete student turns
+    S->>P: Save validated feedback
+    S-->>B: COMPLETED detail
+~~~
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> PAUSED: create
+    PAUSED --> ACTIVE: claim
+    ACTIVE --> PAUSED: stop, disconnect, failure or stale lease
+    PAUSED --> ENDED: end or abandoned past time limit
+    ACTIVE --> ENDED: end after stale lease
+    ENDED --> ENDED: validation failure or retry
+    ENDED --> COMPLETED: verified result or no usable speech
+    COMPLETED --> [*]
+~~~
+
+**Limits and recovery.** The proxy accepts up to 32 upgraded clients per process. Claim locks the user row to allow one live lease per account across processes. Setup has a 20-second deadline. The proxy pings every ten seconds and closes slow clients above 256,000 queued audio bytes. Checkpoints require a current lease and recheck the document revision on renewal. Release preserves the transcript even if the document changed. RecallSocket.close terminates clients and waits up to five seconds for pending work. A crash can lose fragments since the last checkpoint.
+
+Every 30 seconds RecallService.sweep recovers expired ACTIVE leases as incomplete PAUSED sessions and moves over-age PAUSED rows to ENDED. It retains history without automatically spending model quota. The recall_expiry migration indexes status and start time. POST end takes a separate 120-second lease. After a crash retry when that lease expires. A current live or evaluation lease yields 409. Duration includes pauses and delays before cleanup.
+
+**Evidence lookup.** RecallService.lookup accepts keywords only. One search runs at once, with three attempts per connection and a four-second retrieval signal. RetrievalService.ordered checks Qdrant payloads against owner, document and revision. The service ranks unseen chunks in the selected Docling path by distinct keyword matches and appends up to one 1,000-character passage per call, capped at nine chunks per session. It persists provenance before returning text. Tool cancellation aborts retrieval. No hit, failure or budget exhaustion returns a null excerpt. The model is instructed to acknowledge insufficient evidence. Live speech has no independent factual verifier. Evaluation reads the stored snapshot even after reindexing.
+
+**Provider checks.** Google documents [audio formats](https://ai.google.dev/gemini-api/docs/live), [session limits](https://ai.google.dev/gemini-api/docs/live-session) and [function calls](https://ai.google.dev/gemini-api/docs/live-tools). General audio-only sessions without compression have a 15-minute context limit. Individual sockets can expire around ten minutes. A goAway prompts explicit reconnection. There is no provider fallback or automatic Live retry. Verify setupComplete because a model listing alone cannot establish quota. RUN_RECALL_OLLAMA=1 enables a synthetic local evaluation test.
+
+### Recall feedback verification
+
+The evaluator limits the student input to the last 10,000 normalized characters of complete student statements. It excludes AI and partial turns. A second structured recall-review call reclassifies the drafted findings and provides clarity advice. Each retained classification must agree with the draft and have an exact evidence phrase in its verified citation. Rejected findings contribute neither points nor revision topics. Revision topics come from retained missing or contradicted concepts. Invalid structured output or unverified evidence can trigger one retry within the shared 90-second budget. The number of concepts selected and semantic judgments remain model dependent.
+
+The server numbers evidence statements before drafting. Each accepted finding uses one distinct statement, with the concept label taken from its text or the full statement if the proposed label is not present. The reviewer's source choice is restricted to these statements or NONE. It must select the exact matching statement for that finding. This prevents an unrelated generated topic from becoming the title of a revision recommendation.

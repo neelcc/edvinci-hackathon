@@ -63,7 +63,8 @@ export const ModelName = {
   Conversation: 'Conversation',
   Message: 'Message',
   EmbeddingBudget: 'EmbeddingBudget',
-  Assessment: 'Assessment'
+  Assessment: 'Assessment',
+  RecallSession: 'RecallSession'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -282,6 +283,28 @@ export const AssessmentScalarFieldEnum = {
 } as const
 
 export type AssessmentScalarFieldEnum = (typeof AssessmentScalarFieldEnum)[keyof typeof AssessmentScalarFieldEnum]
+
+
+export const RecallSessionScalarFieldEnum = {
+  id: 'id',
+  clientId: 'clientId',
+  userId: 'userId',
+  documentId: 'documentId',
+  revision: 'revision',
+  sectionId: 'sectionId',
+  topic: 'topic',
+  status: 'status',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  evidence: 'evidence',
+  turns: 'turns',
+  incomplete: 'incomplete',
+  feedback: 'feedback',
+  lease: 'lease',
+  leaseUntil: 'leaseUntil'
+} as const
+
+export type RecallSessionScalarFieldEnum = (typeof RecallSessionScalarFieldEnum)[keyof typeof RecallSessionScalarFieldEnum]
 
 
 export const SortOrder = {

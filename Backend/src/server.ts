@@ -1,3 +1,5 @@
+import { RecallSocket } from "./recall/socket.js";
+import { recall } from "./recall/routes.js";
 import { app } from "./app.js";
 import { prisma } from "./config/database.js";
 import { env } from "./config/env.js";
@@ -13,11 +15,15 @@ async function bootstrap() {
             logger.info(`Server running on port ${env.PORT}`);
         });
 
+        const voice = new RecallSocket(recall);
+        voice.attach(server);
         const shutdown = (signal: string) => {
             logger.info(`Received ${signal}`);
 
+            const drained = voice.close();
             server.close(async () => {
                 try {
+                    await drained;
                     await prisma.$disconnect();
                     process.exit(0);
                 } catch {

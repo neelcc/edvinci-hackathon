@@ -86,3 +86,13 @@ export const AssessmentStatus = {
 } as const
 
 export type AssessmentStatus = (typeof AssessmentStatus)[keyof typeof AssessmentStatus]
+
+
+export const RecallStatus = {
+  PAUSED: 'PAUSED',
+  ACTIVE: 'ACTIVE',
+  ENDED: 'ENDED',
+  COMPLETED: 'COMPLETED'
+} as const
+
+export type RecallStatus = (typeof RecallStatus)[keyof typeof RecallStatus]

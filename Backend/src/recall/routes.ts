@@ -1,0 +1,14 @@
+﻿import express from "express";
+import { requireAuth } from "../middleware/require-auth.js";
+import { RecallController } from "./controller.js";
+import { RecallService } from "./service.js";
+export const recall = new RecallService();
+const controller = new RecallController(recall);
+const router = express.Router();
+const root = "/:documentId/recall";
+router.use(root, requireAuth);
+router.get(root, controller.handle("list"));
+router.post(root, controller.handle("create"));
+router.get(root + "/:id", controller.handle("get"));
+router.post(root + "/:id/end", controller.handle("finish"));
+export default router;

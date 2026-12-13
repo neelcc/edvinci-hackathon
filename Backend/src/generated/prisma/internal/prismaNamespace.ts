@@ -409,7 +409,8 @@ export const ModelName = {
   Conversation: 'Conversation',
   Message: 'Message',
   EmbeddingBudget: 'EmbeddingBudget',
-  Assessment: 'Assessment'
+  Assessment: 'Assessment',
+  RecallSession: 'RecallSession'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -425,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "eventJob" | "emailEvent" | "driveConnection" | "document" | "ingestionJob" | "conversation" | "message" | "embeddingBudget" | "assessment"
+    modelProps: "user" | "session" | "account" | "verification" | "eventJob" | "emailEvent" | "driveConnection" | "document" | "ingestionJob" | "conversation" | "message" | "embeddingBudget" | "assessment" | "recallSession"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1391,6 +1392,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    RecallSession: {
+      payload: Prisma.$RecallSessionPayload<ExtArgs>
+      fields: Prisma.RecallSessionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RecallSessionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RecallSessionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>
+        }
+        findFirst: {
+          args: Prisma.RecallSessionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RecallSessionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>
+        }
+        findMany: {
+          args: Prisma.RecallSessionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>[]
+        }
+        create: {
+          args: Prisma.RecallSessionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>
+        }
+        createMany: {
+          args: Prisma.RecallSessionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RecallSessionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>[]
+        }
+        delete: {
+          args: Prisma.RecallSessionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>
+        }
+        update: {
+          args: Prisma.RecallSessionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>
+        }
+        deleteMany: {
+          args: Prisma.RecallSessionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RecallSessionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RecallSessionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>[]
+        }
+        upsert: {
+          args: Prisma.RecallSessionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecallSessionPayload>
+        }
+        aggregate: {
+          args: Prisma.RecallSessionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRecallSession>
+        }
+        groupBy: {
+          args: Prisma.RecallSessionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecallSessionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RecallSessionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecallSessionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1630,6 +1705,28 @@ export const AssessmentScalarFieldEnum = {
 } as const
 
 export type AssessmentScalarFieldEnum = (typeof AssessmentScalarFieldEnum)[keyof typeof AssessmentScalarFieldEnum]
+
+
+export const RecallSessionScalarFieldEnum = {
+  id: 'id',
+  clientId: 'clientId',
+  userId: 'userId',
+  documentId: 'documentId',
+  revision: 'revision',
+  sectionId: 'sectionId',
+  topic: 'topic',
+  status: 'status',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  evidence: 'evidence',
+  turns: 'turns',
+  incomplete: 'incomplete',
+  feedback: 'feedback',
+  lease: 'lease',
+  leaseUntil: 'leaseUntil'
+} as const
+
+export type RecallSessionScalarFieldEnum = (typeof RecallSessionScalarFieldEnum)[keyof typeof RecallSessionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1876,6 +1973,20 @@ export type ListEnumAssessmentStatusFieldRefInput<$PrismaModel> = FieldRefInputT
 
 
 /**
+ * Reference to a field of type 'RecallStatus'
+ */
+export type EnumRecallStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecallStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'RecallStatus[]'
+ */
+export type ListEnumRecallStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecallStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2052,6 +2163,7 @@ export type GlobalOmitConfig = {
   message?: Prisma.MessageOmit
   embeddingBudget?: Prisma.EmbeddingBudgetOmit
   assessment?: Prisma.AssessmentOmit
+  recallSession?: Prisma.RecallSessionOmit
 }
 
 /* Types for Logging */

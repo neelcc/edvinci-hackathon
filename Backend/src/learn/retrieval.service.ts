@@ -85,7 +85,7 @@ export class RetrievalService {
             chunks.push(...page.data.result.points.map((p) => p.payload));
             offset = page.data.result.next_page_offset;
         } while (offset);
-        logger.info("Practice evidence retrieved", {
+        logger.info("Ordered document evidence retrieved", {
             chunkCount: chunks.length,
             durationMs: performance.now() - started,
         });

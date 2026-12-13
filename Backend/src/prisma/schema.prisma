@@ -46,6 +46,7 @@ model User {
   driveConnection DriveConnection?
   documents       Document[]
   conversations   Conversation[]
+  recallSessions  RecallSession[]
 
   @@unique([email])
   @@map("user")
@@ -202,6 +203,7 @@ model Document {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   conversations   Conversation[]
+  recallSessions  RecallSession[]
 
   @@unique([userId, driveFileId])
   @@index([userId, createdAt])
@@ -294,4 +296,35 @@ model Assessment {
   submittedAt  DateTime?
 
   @@index([documentId, createdAt])
+}
+enum RecallStatus {
+  PAUSED
+  ACTIVE
+  ENDED
+  COMPLETED
+}
+
+model RecallSession {
+  id          String @id @default(uuid())
+  clientId    String
+  userId      String
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision    String
+  sectionId   String
+  topic       String
+  status      RecallStatus @default(PAUSED)
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+  evidence    Json
+  turns       Json @default("[]")
+  incomplete  Boolean @default(false)
+  feedback    Json?
+  lease       String?
+  leaseUntil  DateTime?
+
+  @@unique([userId, clientId])
+  @@index([userId, documentId, startedAt])
+  @@index([status, startedAt])
 }

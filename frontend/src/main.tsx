@@ -11,8 +11,10 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { auth } from "./features/auth/client";
 import Shell from "./Shell";
+import Home from "./features/home/Home";
 import "@fontsource-variable/geist";
 import "./styles.css";
+const Recall = lazy(() => import("./features/recall/Recall"));
 const Practice = lazy(() => import("./features/practice/Practice"));
 const Auth = lazy(() => import("./features/auth/Auth")),
   Documents = lazy(() => import("./features/documents/Documents")),
@@ -64,7 +66,7 @@ function App() {
           <Route key={path} path={path} element={<Auth key={pathname} />} />
         ))}
         <Route element={<Protected />}>
-          <Route index element={null} />
+          <Route index element={<Home />} />
           <Route
             path="documents"
             element={<Navigate to="/learn/documents" replace />}
@@ -76,15 +78,12 @@ function App() {
             element={<Learn />}
           />
           <Route path="practice/*" element={<Practice />} />
-          {[
-            "recall",
-            "courses",
-            "courses/active",
-            "courses/completed",
-            "progress",
-          ].map((path) => (
-            <Route key={path} path={path} element={<div />} />
-          ))}
+          <Route path="recall/*" element={<Recall />} />
+          {["courses", "courses/active", "courses/completed", "progress"].map(
+            (path) => (
+              <Route key={path} path={path} element={<div />} />
+            ),
+          )}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

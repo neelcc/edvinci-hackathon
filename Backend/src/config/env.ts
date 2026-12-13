@@ -34,6 +34,7 @@ const envSchema = z.object({
     GOOGLE_PICKER_API_KEY: z.string().min(1).optional(),
     GOOGLE_PICKER_APP_ID: z.string().regex(/^\d+$/).optional(),
     GOOGLE_API_KEY: z.string().min(1).optional(),
+    GEMINI_LIVE_MODEL: z.string().min(1).default("gemini-3.1-flash-live-preview"),
     GEMINI_EMBED_BATCH_SIZE: z.coerce.number().int().min(1).max(16).default(4),
     GEMINI_EMBED_RPM: z.coerce.number().int().positive().default(12),
     GEMINI_EMBED_TPM: z.coerce.number().int().positive().default(12000),

@@ -17,7 +17,11 @@ export class OllamaIntegration {
         onPartial?: (json: unknown) => void,
     ): Promise<T> {
         const log = logger.child({
-            module: stage.startsWith("practice") ? "practice" : "learn",
+            module: stage.startsWith("practice")
+                ? "practice"
+                : stage.startsWith("recall")
+                  ? "recall"
+                  : "learn",
             stage,
             model: env.OLLAMA_MODEL,
         });
@@ -28,7 +32,10 @@ export class OllamaIntegration {
             model: env.OLLAMA_MODEL,
             temperature: 0,
             numCtx: 16384,
-            numPredict: stage === "generate" || stage === "practice-generate" ? 4096 : 1024,
+            numPredict:
+                stage === "generate" || stage === "practice-generate" || stage === "recall-evaluate"
+                    ? 4096
+                    : 1024,
             maxRetries: 0,
             fetch: (url, init) => fetch(url, { ...init, signal }),
             format: z.toJSONSchema(schema, { target: "draft-7" }),

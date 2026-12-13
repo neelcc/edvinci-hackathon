@@ -204,6 +204,7 @@ export type UserWhereInput = {
   driveConnection?: Prisma.XOR<Prisma.DriveConnectionNullableScalarRelationFilter, Prisma.DriveConnectionWhereInput> | null
   documents?: Prisma.DocumentListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
+  recallSessions?: Prisma.RecallSessionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -220,6 +221,7 @@ export type UserOrderByWithRelationInput = {
   driveConnection?: Prisma.DriveConnectionOrderByWithRelationInput
   documents?: Prisma.DocumentOrderByRelationAggregateInput
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
+  recallSessions?: Prisma.RecallSessionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -239,6 +241,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   driveConnection?: Prisma.XOR<Prisma.DriveConnectionNullableScalarRelationFilter, Prisma.DriveConnectionWhereInput> | null
   documents?: Prisma.DocumentListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
+  recallSessions?: Prisma.RecallSessionListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -281,6 +284,7 @@ export type UserCreateInput = {
   driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -297,6 +301,7 @@ export type UserUncheckedCreateInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -313,6 +318,7 @@ export type UserUpdateInput = {
   driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -329,6 +335,7 @@ export type UserUncheckedUpdateInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -496,6 +503,20 @@ export type UserUpdateOneRequiredWithoutConversationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutConversationsInput, Prisma.UserUpdateWithoutConversationsInput>, Prisma.UserUncheckedUpdateWithoutConversationsInput>
 }
 
+export type UserCreateNestedOneWithoutRecallSessionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRecallSessionsInput, Prisma.UserUncheckedCreateWithoutRecallSessionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRecallSessionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutRecallSessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRecallSessionsInput, Prisma.UserUncheckedCreateWithoutRecallSessionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRecallSessionsInput
+  upsert?: Prisma.UserUpsertWithoutRecallSessionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRecallSessionsInput, Prisma.UserUpdateWithoutRecallSessionsInput>, Prisma.UserUncheckedUpdateWithoutRecallSessionsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id: string
   name: string
@@ -509,6 +530,7 @@ export type UserCreateWithoutSessionsInput = {
   driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -524,6 +546,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -555,6 +578,7 @@ export type UserUpdateWithoutSessionsInput = {
   driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -570,6 +594,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -585,6 +610,7 @@ export type UserCreateWithoutAccountsInput = {
   driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -600,6 +626,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -631,6 +658,7 @@ export type UserUpdateWithoutAccountsInput = {
   driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -646,6 +674,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutEventJobsInput = {
@@ -661,6 +690,7 @@ export type UserCreateWithoutEventJobsInput = {
   driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutEventJobsInput = {
@@ -676,6 +706,7 @@ export type UserUncheckedCreateWithoutEventJobsInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutEventJobsInput = {
@@ -707,6 +738,7 @@ export type UserUpdateWithoutEventJobsInput = {
   driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEventJobsInput = {
@@ -722,6 +754,7 @@ export type UserUncheckedUpdateWithoutEventJobsInput = {
   driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDriveConnectionInput = {
@@ -737,6 +770,7 @@ export type UserCreateWithoutDriveConnectionInput = {
   eventJobs?: Prisma.EventJobCreateNestedManyWithoutUserInput
   documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDriveConnectionInput = {
@@ -752,6 +786,7 @@ export type UserUncheckedCreateWithoutDriveConnectionInput = {
   eventJobs?: Prisma.EventJobUncheckedCreateNestedManyWithoutUserInput
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDriveConnectionInput = {
@@ -783,6 +818,7 @@ export type UserUpdateWithoutDriveConnectionInput = {
   eventJobs?: Prisma.EventJobUpdateManyWithoutUserNestedInput
   documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDriveConnectionInput = {
@@ -798,6 +834,7 @@ export type UserUncheckedUpdateWithoutDriveConnectionInput = {
   eventJobs?: Prisma.EventJobUncheckedUpdateManyWithoutUserNestedInput
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDocumentsInput = {
@@ -813,6 +850,7 @@ export type UserCreateWithoutDocumentsInput = {
   eventJobs?: Prisma.EventJobCreateNestedManyWithoutUserInput
   driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDocumentsInput = {
@@ -828,6 +866,7 @@ export type UserUncheckedCreateWithoutDocumentsInput = {
   eventJobs?: Prisma.EventJobUncheckedCreateNestedManyWithoutUserInput
   driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDocumentsInput = {
@@ -859,6 +898,7 @@ export type UserUpdateWithoutDocumentsInput = {
   eventJobs?: Prisma.EventJobUpdateManyWithoutUserNestedInput
   driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDocumentsInput = {
@@ -874,6 +914,7 @@ export type UserUncheckedUpdateWithoutDocumentsInput = {
   eventJobs?: Prisma.EventJobUncheckedUpdateManyWithoutUserNestedInput
   driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -889,6 +930,7 @@ export type UserCreateWithoutConversationsInput = {
   eventJobs?: Prisma.EventJobCreateNestedManyWithoutUserInput
   driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -904,6 +946,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   eventJobs?: Prisma.EventJobUncheckedCreateNestedManyWithoutUserInput
   driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
+  recallSessions?: Prisma.RecallSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -935,6 +978,7 @@ export type UserUpdateWithoutConversationsInput = {
   eventJobs?: Prisma.EventJobUpdateManyWithoutUserNestedInput
   driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -950,6 +994,87 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   eventJobs?: Prisma.EventJobUncheckedUpdateManyWithoutUserNestedInput
   driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
+  recallSessions?: Prisma.RecallSessionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutRecallSessionsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  eventJobs?: Prisma.EventJobCreateNestedManyWithoutUserInput
+  driveConnection?: Prisma.DriveConnectionCreateNestedOneWithoutUserInput
+  documents?: Prisma.DocumentCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutRecallSessionsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  eventJobs?: Prisma.EventJobUncheckedCreateNestedManyWithoutUserInput
+  driveConnection?: Prisma.DriveConnectionUncheckedCreateNestedOneWithoutUserInput
+  documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutRecallSessionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRecallSessionsInput, Prisma.UserUncheckedCreateWithoutRecallSessionsInput>
+}
+
+export type UserUpsertWithoutRecallSessionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRecallSessionsInput, Prisma.UserUncheckedUpdateWithoutRecallSessionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRecallSessionsInput, Prisma.UserUncheckedCreateWithoutRecallSessionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRecallSessionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRecallSessionsInput, Prisma.UserUncheckedUpdateWithoutRecallSessionsInput>
+}
+
+export type UserUpdateWithoutRecallSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  eventJobs?: Prisma.EventJobUpdateManyWithoutUserNestedInput
+  driveConnection?: Prisma.DriveConnectionUpdateOneWithoutUserNestedInput
+  documents?: Prisma.DocumentUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRecallSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  eventJobs?: Prisma.EventJobUncheckedUpdateManyWithoutUserNestedInput
+  driveConnection?: Prisma.DriveConnectionUncheckedUpdateOneWithoutUserNestedInput
+  documents?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -963,6 +1088,7 @@ export type UserCountOutputType = {
   eventJobs: number
   documents: number
   conversations: number
+  recallSessions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -971,6 +1097,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   eventJobs?: boolean | UserCountOutputTypeCountEventJobsArgs
   documents?: boolean | UserCountOutputTypeCountDocumentsArgs
   conversations?: boolean | UserCountOutputTypeCountConversationsArgs
+  recallSessions?: boolean | UserCountOutputTypeCountRecallSessionsArgs
 }
 
 /**
@@ -1018,6 +1145,13 @@ export type UserCountOutputTypeCountConversationsArgs<ExtArgs extends runtime.Ty
   where?: Prisma.ConversationWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRecallSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecallSessionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1033,6 +1167,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   driveConnection?: boolean | Prisma.User$driveConnectionArgs<ExtArgs>
   documents?: boolean | Prisma.User$documentsArgs<ExtArgs>
   conversations?: boolean | Prisma.User$conversationsArgs<ExtArgs>
+  recallSessions?: boolean | Prisma.User$recallSessionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1074,6 +1209,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   driveConnection?: boolean | Prisma.User$driveConnectionArgs<ExtArgs>
   documents?: boolean | Prisma.User$documentsArgs<ExtArgs>
   conversations?: boolean | Prisma.User$conversationsArgs<ExtArgs>
+  recallSessions?: boolean | Prisma.User$recallSessionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1088,6 +1224,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     driveConnection: Prisma.$DriveConnectionPayload<ExtArgs> | null
     documents: Prisma.$DocumentPayload<ExtArgs>[]
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
+    recallSessions: Prisma.$RecallSessionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1497,6 +1634,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   driveConnection<T extends Prisma.User$driveConnectionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$driveConnectionArgs<ExtArgs>>): Prisma.Prisma__DriveConnectionClient<runtime.Types.Result.GetResult<Prisma.$DriveConnectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   documents<T extends Prisma.User$documentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$documentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   conversations<T extends Prisma.User$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recallSessions<T extends Prisma.User$recallSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recallSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecallSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2062,6 +2200,30 @@ export type User$conversationsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.ConversationScalarFieldEnum | Prisma.ConversationScalarFieldEnum[]
+}
+
+/**
+ * User.recallSessions
+ */
+export type User$recallSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecallSession
+   */
+  select?: Prisma.RecallSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecallSession
+   */
+  omit?: Prisma.RecallSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecallSessionInclude<ExtArgs> | null
+  where?: Prisma.RecallSessionWhereInput
+  orderBy?: Prisma.RecallSessionOrderByWithRelationInput | Prisma.RecallSessionOrderByWithRelationInput[]
+  cursor?: Prisma.RecallSessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecallSessionScalarFieldEnum | Prisma.RecallSessionScalarFieldEnum[]
 }
 
 /**

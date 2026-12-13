@@ -45,7 +45,11 @@ const menus = {
     ["Past Assessments", "/practice/history", History],
     ["Results", "/practice/results", Filter],
   ],
-  Recall: [["Recall workspace", "/recall", Layers]],
+  Recall: [
+    ["New Session", "/recall", Plus],
+    ["Session History", "/recall/history", History],
+    ["Past Feedback", "/recall/feedback", CheckCheck],
+  ],
   Courses: [
     ["Add Course", "/courses", Plus],
     ["Active Courses", "/courses/active", Library],
@@ -139,7 +143,11 @@ export default function Shell({ children }: { children: ReactNode }) {
         ? pathname.startsWith("/practice/results/")
           ? "Results"
           : "Assessment"
-        : "Conversation");
+        : mod.name === "Recall"
+          ? pathname.startsWith("/recall/feedback/")
+            ? "Feedback"
+            : "Live session"
+          : "Conversation");
   const [open, setOpen] = useState(() => window.innerWidth > 760),
     [profile, setProfile] = useState(false),
     [error, setError] = useState("");
@@ -155,7 +163,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <Snowflake />
         </Link>
         <div className="module-list">
-          {modules.map(({ name, path, icon: Icon }) => (
+          {modules.filter(({name})=>name !== "Courses" && name !== "Progress").map(({ name, path, icon: Icon }) => (
             <NavLink
               end={path === "/"}
               key={name}
@@ -226,14 +234,17 @@ export default function Shell({ children }: { children: ReactNode }) {
           />
           <aside className="sidebar" style={{ width: panel.width }}>
             <div className="workspace-name">
-              SnowCode <span>Workspace</span>
+              LearnMaxxing <span>Workspace</span>
             </div>
             <div className="side-content">
               <h2>{mod.name}</h2>
               <nav aria-label={mod.name + " navigation"}>
                 {menu.map(([name, path, Icon]) => (
                   <NavLink
-                    end={path !== "/practice/results"}
+                    end={
+                      path !== "/practice/results" &&
+                      path !== "/recall/feedback"
+                    }
                     key={path}
                     to={path}
                     onClick={mobileClose}

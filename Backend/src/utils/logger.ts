@@ -11,7 +11,8 @@ const devFormat = combine(
         const context =
             fields.module === "ingestion" ||
             fields.module === "learn" ||
-            fields.module === "practice"
+            fields.module === "practice" ||
+            fields.module === "recall"
                 ? " " +
                   Object.entries(fields)
                       .map(([key, value]) => key + "=" + JSON.stringify(value))

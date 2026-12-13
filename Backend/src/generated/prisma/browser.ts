@@ -82,3 +82,8 @@ export type EmbeddingBudget = Prisma.EmbeddingBudgetModel
  * 
  */
 export type Assessment = Prisma.AssessmentModel
+/**
+ * Model RecallSession
+ * 
+ */
+export type RecallSession = Prisma.RecallSessionModel
